@@ -1,0 +1,7 @@
+# Allowlist: everything is ignored unless named here.
+# Challenge data must never enter this repository or its history (Terms 8.5).
+*
+!.gitignore
+!README.md
+!build_stage1.py
+!TeamName_Stage1_P6.pptx
