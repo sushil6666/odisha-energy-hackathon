@@ -22,6 +22,19 @@ def load():
     return f("train"), f("test"), p.join(pe), pk, b
 
 
+def gap_test(km, nm_index, shares=(.1, .2, .4)):
+    """Same group after random hours, or whole days, go missing?"""
+    out = {}
+    with duckdb.connect(db_path(), read_only=True) as c:
+        for kind, key in (("hours", "h.hour_at::varchar || h.meter_id"), ("whole days", "h.hour_at::date::varchar || h.meter_id")):
+            for s in shares:
+                d = c.sql(f"select h.meter_id, extract(hour from h.hour_at)::int hr, avg(h.kwh) kwh from p2_hourly h join p2_split s on s.month=date_trunc('month',h.hour_at) and s.split='train' "
+                          f"where hash({key}) % 1000 >= {int(s*1000)} group by 1,2").df().pivot(index="meter_id", columns="hr", values="kwh")
+                d = d.reindex(nm_index.index).dropna(); z = d.div(d.sum(axis=1), axis=0)
+                out[f"{s:.0%} of {kind} missing"] = group_score((km.predict(z.values) == nm_index[z.index].values).mean(), len(z))
+    return out
+
+
 def choose_k(X, ks=range(3, 8), runs=6, floor=.9):
     """Most groups that stay stable when the model is refitted on random halves."""
     r = np.random.default_rng(0); out = {}
@@ -59,6 +72,7 @@ def main():
     if "--final" in sys.argv and len(hb) >= 10:
         e = err(hb); report("FINAL: LOCKED FEEDER", {"n": len(hb), "tariff baseline": f"{e[0]:.3f}", "our groups": f"{e[1]:.3f}"})
     seg = pd.Series(km.predict(tr.values), index=tr.index); q = pk[pk.meter_id.isin(seg.index)].copy(); q["seg"] = q.meter_id.map(seg)
+    report("MISSING READINGS: meters keeping their group", gap_test(km, seg))
     z = q.groupby("seg").kwh.agg(["sum", "size"]); z["share"] = z["sum"] / z["sum"].sum()
     report("WHO DRIVES FEEDER PEAK (ten highest days; locked feeder excluded)", {nm[i]: f"{r['sum']:.1f} kW, {r['share']:.0%} (n={int(r['size'])})" if r["size"] >= 10 else "hidden (n<10)" for i, r in z.iterrows()})
     X = p[["sanctioned_load_kw", "consumer_category", "urban_rural"] if "urban_rural" in p else ["sanctioned_load_kw", "consumer_category"]].join(bill)

@@ -6,6 +6,7 @@
 !README.md
 !requirements.txt
 !run.sh
+!docs/*.md
 !build_stage1.py
 !build_stage1_p2.py
 !TeamName_Stage1_P6.pptx

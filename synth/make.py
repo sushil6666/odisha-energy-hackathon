@@ -54,7 +54,8 @@ def p6(n=6000):
               true_fault=f"F{len(truth)}" if burst==1 else f"B{t0.value}_{sec}")); i+=1
     early=[k for k,r in enumerate(rows) if r["created_at"]<pd.Timestamp("2025-09-01")]
     hand=[dict(complaint_id=truth[k]["complaint_id"],category=truth[k]["true_category"],danger=truth[k]["true_danger"]) for k in R.choice(early,500,replace=False)]
-    return {"p6_handcheck":hand,"p6_complaints":rows,"p6_routing":trail,"p6_truth":truth}
+    lim=[dict(category=c,urban_rural=u,hours=float(h)) for c,u,h in [("interruption","urban",6),("interruption","rural",24),("voltage","any",360),("metering","any",168),("billing","any",720),("disconnection","any",4),("new_connection","any",720),("safety","any",1)]]
+    return {"p6_time_limits":lim,"p6_handcheck":hand,"p6_complaints":rows,"p6_routing":trail,"p6_truth":truth}
 
 
 def p2(m=360,days=120):
@@ -83,7 +84,7 @@ def main():
     d=data_dir()
     if d!=SYNTH.resolve(): raise Refused("Generator writes only to the synthetic folder.")
     (d/"raw").mkdir(parents=True,exist_ok=True); (d/"SYNTHETIC").write_text("made-up data\n")
-    for f in ("label_sample.parquet","labels.sqlite","officer_log.sqlite"): (d/f).unlink(missing_ok=True)
+    for f in ("label_sample.parquet","labels.sqlite","officer_log.sqlite","p2_review.sqlite"): (d/f).unlink(missing_ok=True)
     for k,v in {**p6(),**p2()}.items():
         x=pd.DataFrame(v)
         for c in x.select_dtypes("datetime"): x[c]=x[c].astype("datetime64[us]")

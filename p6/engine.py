@@ -8,12 +8,13 @@ from sklearn.pipeline import make_pipeline, make_union
 from common.metrics import recall_threshold, safe_automation
 from common.safe import Refused, data_dir, db_path, raw
 from p6 import feedback, labels
-from p6.text import RULES, clean, script
+from p6.text import RULES, STOP, clean, script
 import os
 
 INPUTS = ["complaint_text", "channel", "section", "urban_rural", "consumer_category"]  # known at arrival
 DANGER_SUBS = {"fallen_wire", "sparking", "transformer_fire", "electric_shock"}  # TODO: set from the real category list
 DANGER_RECALL = .97      # aim on training folds; floor 0.95, target 0.99
+STRONG_PRECISION = .6    # share of "strong" alerts that should be real, on training folds
 AUTO_FLOOR = .95         # accuracy that automated cases must keep
 MIN_CHECKED = 200        # hand-checked rows needed to set the automation threshold from clean labels
 
@@ -66,8 +67,9 @@ def fit(tr):
     rc = tr.random_check.sum() >= MIN_CHECKED  # only randomly picked rows: hard cases alone would mislead the threshold
     use = (tr.random_check.values if rc else np.ones(len(tr), bool)) & ~alarm
     at = safe_automation(oof.max(1)[use], (cat == tr.label_category.values)[use], AUTO_FLOOR)
+    st = next((float(t) for t in np.unique(oofd[oofd >= dt]) if tr.is_danger.values[oofd >= t].mean() >= STRONG_PRECISION), 1.0)
     x = tr.assign(c=cat); top = lambda s: s.value_counts().index[0]
-    return dict(m=m, dm=dm, danger_t=dt, auto_t=at, auto_from="hand-checked random rows" if rc else "utility labels",
+    return dict(m=m, dm=dm, danger_t=dt, strong_t=st, auto_t=at, auto_from="hand-checked random rows" if rc else "utility labels",
                 both=x.groupby(["c", "section"]).final_office.agg(top).to_dict(), sec=x.groupby("section").final_office.agg(top).to_dict(),
                 alert=x[x.is_danger].groupby("section").final_office.agg(top).to_dict(), alert_any=top(x[x.is_danger].final_office),
                 offices=sorted(x.final_office.unique()), categories=list(m.classes_), n=len(tr), seconds=round(time.time() - t0, 1))
@@ -84,7 +86,7 @@ def words(pipe, text, cls, k=3):
         else:                                                           # character pieces count to the word holding them
             for tok in {t for t in text.split() if n[1].strip() and n[1].strip() in t}: got[tok] = got.get(tok, 0) + x * w[j] / 10
     out = []
-    for n, s in sorted(got.items(), key=lambda z: -z[1]):
+    for n, s in sorted(((a, b) for a, b in got.items() if len(a) > 2 and not set(a.split()) <= STOP), key=lambda z: -z[1]):
         if s > 0 and not any(n in o or o in n for o in out): out.append(n)
         if len(out) == k: break
     return out
@@ -97,8 +99,8 @@ def score(e, d):
         lane = "danger" if alarm else "auto" if e["auto_t"] is not None and p >= e["auto_t"] else "unsure"
         why = words(e["m"], t, c)
         dw = f"matched safety word '{kw}'" if kw else ("model saw: " + ", ".join(words(e["dm"], t, True)) if alarm else "")
-        rows.append((c, float(p), float(q), lane, e["alert"].get(s, e["alert_any"]) if alarm else "", e["both"].get((c, s), e["sec"].get(s, "")), ", ".join(why) or "no clear words", dw))
-    return pd.DataFrame(rows, columns=["category", "confidence", "danger_score", "lane", "alert_office", "office", "why", "danger_why"], index=d.index)
+        rows.append((c, float(p), float(q), lane, e["alert"].get(s, e["alert_any"]) if alarm else "", ("strong" if kw or q >= e["strong_t"] else "possible") if alarm else "", e["both"].get((c, s), e["sec"].get(s, "")), ", ".join(why) or "no clear words", dw))
+    return pd.DataFrame(rows, columns=["category", "confidence", "danger_score", "lane", "alert_office", "alert_level", "office", "why", "danger_why"], index=d.index)
 
 
 def path(): return data_dir() / "models" / "p6_engine.joblib"

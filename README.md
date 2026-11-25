@@ -11,6 +11,8 @@ AI tools: Claude Code was used to draft the decks and write the code. No challen
 
 Deadlines (IST): Stage 1, 15 Dec 2026 23:59. Stage 2, 3 Jan 2027 23:59.
 
+Read [docs/TECHNICAL_NOTE.md](docs/TECHNICAL_NOTE.md) for the method, limits and result tables.
+
 ## Run it
 
 ```bash
@@ -18,6 +20,8 @@ python3 -m venv ~/venvs/oeh && ~/venvs/oeh/bin/pip install -r requirements.txt
 ./run.sh all          # made-up data, dbt, both baselines, tests
 ./run.sh desk         # train the engine and build the officer queue; --learn adds officer decisions
 ./run.sh label        # check 500 training labels by hand; answers stay in the data folder
+./run.sh predict NAME # score an unseen file from the data folder; IDs and answers only
+./run.sh service      # scoring service on this computer, for complaint software
 ./run.sh replay       # time to the right office, run time, cost per 1,000
 ./run.sh volume 20    # P2 speed test on copied made-up readings
 ./run.sh dashboard    # opens on this computer only

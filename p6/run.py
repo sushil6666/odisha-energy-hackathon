@@ -26,11 +26,13 @@ def main():
     base = np.array([rule(s)[0] for s in ev.text]); pred = s.category.values
     report(f"CATEGORY, {'FINAL TEST' if final else 'validation'}, n={len(ev)}, {kind}", {
         "category-average accuracy: keyword rules": f"{macro_recall(y, base):.3f}", "category-average accuracy: TF-IDF": f"{macro_recall(y, pred):.3f}"})
-    report("By script (accuracy: rules | TF-IDF)", {s: group_score((base[k] == y[k]).mean(), k.sum()) + " | " + group_score((pred[k] == y[k]).mean(), k.sum())
-           for s in sorted(ev.script.unique()) for k in [(ev.script == s).values]})
+    report("By language (accuracy: rules | TF-IDF)", {z: group_score((base[k] == y[k]).mean(), k.sum()) + " | " + group_score((pred[k] == y[k]).mean(), k.sum())
+           for z in sorted(ev.script.unique()) for k in [(ev.script == z).values]})
+    report("By channel (accuracy: rules | TF-IDF)", {z: group_score((base[k] == y[k]).mean(), k.sum()) + " | " + group_score((pred[k] == y[k]).mean(), k.sum())
+           for z in sorted(ev.channel.unique()) for k in [(ev.channel == z).values]})
     w = ev.text.map(danger_word).values; pr, thr = s.danger_score.values, e["danger_t"]
     rows = {}
-    for nm, f in {"keyword rules": w, "model only": pr >= thr, "model OR keywords": w | (pr >= thr)}.items():
+    for nm, f in {"keyword rules": w, "model only": pr >= thr, "model OR keywords": w | (pr >= thr), "strong alerts only": (s.alert_level == "strong").values}.items():
         h, n, fp = int((f & yd).sum()), int(yd.sum()), int((f & ~yd).sum()); lo, hi = wilson(h, n)
         rows[nm] = "hidden (n<10 danger cases)" if n < 10 else f"recall {h/max(n,1):.3f} [{lo:.2f}-{hi:.2f}] (n={n}); false alarms {1000*fp/len(ev):.0f} per 1,000"
     report("DANGER (floor 0.95, target 0.99)", rows)

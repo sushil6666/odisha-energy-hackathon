@@ -1,6 +1,7 @@
 import re, unicodedata
 import numpy as np
 
+NAME = re.compile(r"\b(my name is|i am|this is|mora na|mo na)\s+(?!(?:a|an|the|not|very|in|at|from|calling|facing|having|without|unable)\b)[^\W\d_]+(?:\s+(?!(?:from|and|my|is|at|in|no|calling)\b)[^\W\d_]+)?", re.I)
 PHONE = re.compile(r"(?<!\d)(?:\+?91[\s-]?)?[6-9]\d(?:[\s-]?\d){8}(?!\d)")
 LONGNUM = re.compile(r"(?<!\d)\d{6,}(?!\d)")
 MAIL = re.compile(r"\S+@\S+\.\S+")
@@ -10,14 +11,18 @@ ODIA_DIGITS = str.maketrans("୦୧୨୩୪୫୬୭୮୯", "0123456789")
 def clean(s: str) -> str:
     """Unicode form, Odia digits, personal numbers, spaces. Danger words are never removed."""
     s = unicodedata.normalize("NFC", str(s or "")).translate(ODIA_DIGITS).replace("‌", "").replace("‍", "").lower()
-    s = MAIL.sub(" <mail> ", s); s = PHONE.sub(" <phone> ", s); s = LONGNUM.sub(" <num> ", s)
+    s = NAME.sub(r"\1 <name>", s); s = MAIL.sub(" <mail> ", s); s = PHONE.sub(" <phone> ", s); s = LONGNUM.sub(" <num> ", s)
     return re.sub(r"\s+", " ", s).strip()
 
 
+ROMAN = set("nahi re ru hela helani achi asichi heichi karichi karantu dekhantu deli pura gaan amara bahut bahuta kam kharap loka pathantu jaldi paisa".split())
+STOP = ROMAN | set("the a an in on of to is my our at and for from please kindly help check very not no so it this that has have been with near since".split())
+
+
 def script(s: str) -> str:
-    """Rough script tag: odia, latin or mixed. Odia typed in English letters shows as latin."""
+    """Rough language tag. Odia in English letters is guessed from common small words."""
     o = len(re.findall(r"[଀-୿]", s)); l = len(re.findall(r"[a-z]", s.lower()))
-    return "odia" if o and not l else "mixed" if o and l else "latin"
+    return "odia" if o and not l else "mixed script" if o else "odia in english letters" if ROMAN & set(s.lower().split()) else "english"
 
 
 # Order matters: the first match wins. Extend by hand from your own reading; never paste records here.

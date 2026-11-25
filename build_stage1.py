@@ -113,6 +113,11 @@ P(6,126,f'{round(roi*100)}% over 3 years',par=1); P(6,128,f'About {round(lo*100)
 src(6,'All costs assumed. Low case does not repay; high case ROI about 100%. Break-even 78%.')
 for i in (126,128,130): pass
 # notes: workings, not instructions
+for n,ids,z in ((2,(9,14,19,24),13.5),(4,(9,),12.5),(5,(19,22,25,28),12.5),(6,(105,110),11.5)):
+    for i in ids:
+        for r in sh(n,i).text_frame.paragraphs[0].runs: r.font.size=Pt(z)
+for n in (2,5,6): sh(n,4).text_frame.paragraphs[0].runs[0].font.size=Pt(9)
+for n in (2,5): sh(n,4).left=I(5.95); sh(n,4).width=I(3.55)
 notes(1,'')
 notes(2,'Sources and workings.\n95 lakh consumers: OERC tariff order FY 2025-26.\n18 lakh = fuse-off 10,01,650 + line breakdown 3,12,718 + major breakdown 15,295 + transformer failure 8,589 + bill complaints 4,64,995 = 18,03,247 across four DISCOMs in 2022-23, including cases carried over (OERC, as reported on affidavit).\nTPCODL bill complaints 2022-23: 37,604 of 1,12,476 resolved within the specified time.\nDeaths 2025-26: TPCODL 31, TPNODL 19, TPSODL 6, TPWODL 24 (OERC annual performance reviews, May 2026). Includes DISCOM staff. We do not claim a complaint came before each accident.')
 notes(3,'Stage 1 uses no challenge data. Stage 2 uses only the masked data supplied.')

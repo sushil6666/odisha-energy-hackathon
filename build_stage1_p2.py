@@ -109,6 +109,11 @@ for _ in range(99):
 print('net',net,'roi',roi,'irr',lo,'payback',24+12*5/13,'BE',sum(cost)/sum(sav),'mwh',2419.66*1000*.25*.0025,'lakh',2419.66*1000*.25*.0025*1.8e3/1e5)
 P(6,126,f'{round(roi*100)}% over 3 years',par=1); P(6,128,f'About {round(lo*100)}%, MVP as year 0',par=1); P(6,130,'About 29 months after go-live',par=1)
 src(6,'All costs assumed. Low case does not repay. Break-even: 87% of expected savings.')
+for n,ids,z in ((2,(9,14,19,24),13.5),(4,(9,),12.5),(5,(19,22,25,28),12.5),(6,(105,110),11.5)):
+    for i in ids:
+        for r in sh(n,i).text_frame.paragraphs[0].runs: r.font.size=Pt(z)
+for n in (2,5,6): sh(n,4).text_frame.paragraphs[0].runs[0].font.size=Pt(9)
+for n in (2,5): sh(n,4).left=I(5.95); sh(n,4).width=I(3.55)
 notes(1,'')
 notes(2,'Surplus in solar hours, deficit in peak: OERC tariff order FY 2025-26. Time-of-day tariff, 10% less in solar hours and 10% more in peak hours, above 10 kW contract demand except irrigation, pumping and agriculture: OERC tariff order FY 2026-27. TPCODL 7,93,363 smart meters, 23% of consumers: OERC review, May 2026. 7,93,363 x 48 = 3.8 crore; actual interval may differ.')
 notes(3,'Stage 1 uses no challenge data. Stage 2 uses only the masked data supplied.')

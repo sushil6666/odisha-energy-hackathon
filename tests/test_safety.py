@@ -36,7 +36,7 @@ def test_personal_details_removed_and_danger_kept():
 def test_danger_in_three_styles():
     for s in ["sparking from pole", "tara chhindi rasta re padichi", "ଟ୍ରାନ୍ସଫର୍ମରରେ ନିଆଁ"]: assert rule(clean(s))[0] == "safety"
 
-def test_script(): assert [script(x) for x in ("ବିଲ", "bill", "bill ବିଲ")] == ["odia", "latin", "mixed"]
+def test_script(): assert [script(x) for x in ("ବିଲ", "bill too high", "bill ବିଲ", "line nahi gaan re")] == ["odia", "english", "mixed script", "odia in english letters"]
 
 def test_recall_threshold_meets_target():
     y = np.array([1] * 100 + [0] * 100, bool); p = np.r_[np.linspace(.2, 1, 100), np.zeros(100)]
