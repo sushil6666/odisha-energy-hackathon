@@ -46,7 +46,7 @@ P(2,19,"Only 23% of TPCODL's consumers have smart meters²; billing history must
 P(2,24,'Tariff-category averages. Measures: wrong-hour energy, peak-driver agreement and full-data run time.')
 src(2,'OERC: ¹FY26 order; ²May 2026 review; ³FY27 order')
 # 3
-P(3,9,'Planners see named consumer groups, their share of the evening peak and one costed action each, in under two minutes.')
+P(3,9,'Planners see named consumer groups, their share of the evening peak and one costed action each and whom to contact, in under two minutes.')
 P(3,14,'Cluster daily load shapes into stable groups. A classifier extends them to billing-only consumers with a confidence score.')
 P(3,25,'Masked readings, consumer profile, tariff, billing and network mapping.')
 P(3,27,'Meter events, reading-quality flags and urban or rural tag.')
@@ -72,8 +72,8 @@ line(4.17,4.84,4.17,4.95,col=ORG); line(4.17,4.95,3.04,4.95,col=ORG); line(3.04,
 lab(1.45,4.86,1.5,'Corrections improve groups',ORG)
 # 4
 rm(4,4)
-P(4,9,'Links each group to its kW at peak and a rupee action. Covers billing-only consumers too and shows uncertainty.')
-P(4,14,'Latest months and one feeder stay locked until final testing. Meters never cross that feeder split.')
+P(4,9,'Links each group to its kW at peak and a rupee action. Covers billing-only consumers. Savings are counted on later data. A prototype runs on made-up data.')
+P(4,14,'Latest months and one feeder stay locked until final testing.')
 P(4,16,'Energy put in wrong hour',par=1,size=9); P(4,18,'Tariff-category average: measure first',par=1,size=9); P(4,20,'Half the baseline error',par=1,size=9)
 P(4,25,'[2-3 factual lines of experience]')
 t=next(x for x in S[3].shapes if x.has_table).table
@@ -88,11 +88,11 @@ for i in (7,11,15): sh(5,i).text_frame.paragraphs[0].runs[0].font.color.rgb=NAVY
 P(5,19,'Planner reviews peak drivers. Division officer approves offers.')
 P(5,22,'₹14 lakh/year assumed: ₹9 lakh support, ₹5 lakh computing.')
 P(5,25,'HT and other time-of-day consumers first; homes later if tariffs allow.')
-P(5,28,'Masked data stays on approved machines. Reasons shown. Officers approve offers.')
+P(5,28,'Masked data stays on approved machines behind sign-in. Reasons shown. Officers approve offers.')
 src(5,'¹OERC May 2026. Low 0.1% × ₹0.50; high 0.5% × ₹3.80')
 # 6
 P(6,105,'DISCOM and GRIDCO. GRIDCO buys cheaper power while the DISCOM gives up tariff, so they must share savings.')
-P(6,110,'Cost saving, not new revenue. Yearly fee ₹14 lakh (assumed). Savings reach 40%, 80%, then 100% of ₹27 lakh, before outreach cost.')
+P(6,110,'Cost saving, not new revenue. Yearly fee ₹14 lakh (assumed). Savings reach 40%, 80%, then 100% of ₹27 lakh, before outreach cost. Contact only consumers whose saving exceeds it.')
 P(6,115,'One division, four months: pipeline, groups, peak dashboard, trial design. ₹10 lakh (assumed): ₹7 lakh development, ₹3 lakh computing and testing.',10.5)
 cost=[10,14,14,14]; sav=[0,11,22,27]; net=[b-a for a,b in zip(cost,sav)]
 def f(v): return '₹0' if v==0 else '₹%d lakh'%v if v>0 else '−₹%d lakh'%-v
@@ -109,7 +109,7 @@ for _ in range(99):
 print('net',net,'roi',roi,'irr',lo,'payback',24+12*5/13,'BE',sum(cost)/sum(sav),'mwh',2419.66*1000*.25*.0025,'lakh',2419.66*1000*.25*.0025*1.8e3/1e5)
 P(6,126,f'{round(roi*100)}% over 3 years',par=1); P(6,128,f'About {round(lo*100)}%, MVP as year 0',par=1); P(6,130,'About 29 months after go-live',par=1)
 src(6,'All costs assumed. Low case does not repay. Break-even: 87% of expected savings.')
-for n,ids,z in ((2,(9,14,19,24),13.5),(4,(9,),12.5),(5,(19,22,25,28),12.5),(6,(105,110),11.5)):
+for n,ids,z in ((2,(9,14,19,24),13.5),(4,(9,),11.5),(5,(19,22,25,28),12.5),(6,(105,110),11.5)):
     for i in ids:
         for r in sh(n,i).text_frame.paragraphs[0].runs: r.font.size=Pt(z)
 for n in (2,5,6): sh(n,4).text_frame.paragraphs[0].runs[0].font.size=Pt(9)
@@ -117,8 +117,8 @@ for n in (2,5): sh(n,4).left=I(5.95); sh(n,4).width=I(3.55)
 notes(1,'')
 notes(2,'Surplus in solar hours, deficit in peak: OERC tariff order FY 2025-26. Time-of-day tariff, 10% less in solar hours and 10% more in peak hours, above 10 kW contract demand except irrigation, pumping and agriculture: OERC tariff order FY 2026-27. TPCODL 7,93,363 smart meters, 23% of consumers: OERC review, May 2026. 7,93,363 x 48 = 3.8 crore; actual interval may differ.')
 notes(3,'Stage 1 uses no challenge data. Stage 2 uses only the masked data supplied.')
-notes(4,'No results are claimed. Measure: share of daily energy predicted in the wrong hour, on unseen months and an unseen feeder. The target is our own; the baseline is measured in Stage 2.')
-notes(5,'HT sales FY 2025-26: 2,419.66 MU (OERC review of TPCODL). 25% at peak = 6 of 24 hours, flat-load assumption. We treat HT sales as a stand-in for time-of-day consumers; the dataset may allow a better count. 0.25% of peak energy = 1,512 MWh, over 365 x 6 hours = 691 kW average.\nMoney: assumed Rs 3 supply-cost gap less about Rs 1.20 (20% of the Rs 5.85 HT energy charge) = Rs 1.80; x 1,512 MWh = Rs 27 lakh. Low 605 MWh x Rs 0.50 = Rs 3 lakh. High 3,025 MWh x Rs 3.80 = Rs 115 lakh. GRIDCO told OERC that peak market price frequently hovers around Rs 10 per kWh (GRIDCO order FY 2026-27). Shift share and price gap are assumptions to test in a pilot. Homes are excluded from the figures. Outreach to consumers is not deducted; no consumer count is available yet.')
+notes(4,'No results are claimed. The prototype has run on made-up data only. Measure: share of daily energy predicted in the wrong hour, on unseen months and an unseen feeder. The target is our own; the baseline is measured in Stage 2.')
+notes(5,'HT sales FY 2025-26: 2,419.66 MU (OERC review of TPCODL). 25% at peak = 6 of 24 hours, flat-load assumption. We treat HT sales as a stand-in for time-of-day consumers; the dataset may allow a better count. 0.25% of peak energy = 1,512 MWh, over 365 x 6 hours = 691 kW average.\nMoney: assumed Rs 3 supply-cost gap less about Rs 1.20 (20% of the Rs 5.85 HT energy charge) = Rs 1.80; x 1,512 MWh = Rs 27 lakh. Low 605 MWh x Rs 0.50 = Rs 3 lakh. High 3,025 MWh x Rs 3.80 = Rs 115 lakh. GRIDCO told OERC that peak market price frequently hovers around Rs 10 per kWh (GRIDCO order FY 2026-27). Shift share and price gap are assumptions to test in a pilot. Homes are excluded from the figures. Outreach to consumers is not deducted; no consumer count is available yet. At an assumed Rs 50 a year per contact, a consumer needs about 30 kWh per evening in the peak to repay it: 50 / (365 x 0.25% x Rs 1.80). Smaller consumers need a cheaper channel.')
 notes(6,f'All costs are assumptions. Net {net}. ROI = {sum(net)}/{sum(cost)}. IRR: MVP as year 0. Payback = 24 months + 5/13 of year 3. Break-even = 52/60. Low case (Rs 3 lakh a year) never repays; high case scales savings by 115/27.')
 for _s in S[:6]:
     for _e in _s._element.iter(qn('p:cNvPr')):
