@@ -52,3 +52,4 @@ Every assumed rate is in `common/assumptions.py`. The replay assumes an officer 
 - Optional file `raw/p6_outage_log.parquet`: outage_id, section, start_at, end_at (blank if still open).
 - Timed trial tab: measures decision time with and without suggestions. After 20 counted tickets each, `./run.sh replay` adds a "measured" case.
 - `docs/DISCOM_QUESTIONS.md`: what to ask a DISCOM person and which assumption each answer replaces.
+- `./run.sh meters` lists possible faulty meters and data gaps (rules in `p2/oddities.py`).

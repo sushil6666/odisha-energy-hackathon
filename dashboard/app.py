@@ -181,6 +181,12 @@ with peak:
             with st.expander("Officer review: rename a group, approve or reject its action"), st.form("rv"):
                 c = st.columns(3); s = c[0].selectbox("Group", sorted(d.segment_id.unique())); n = c[1].text_input("Better name (optional)", max_chars=40); v = c[2].radio("Action", ["approve", "reject"], horizontal=True, format_func=nice)
                 if st.form_submit_button("Save review"): review.decide(officer, s, n.strip() or new.get(s) or s, v); st.rerun()
+        if has("p2_oddities"):
+            with st.expander("Meters to check: possible faults and data gaps"):
+                od = q("select * from p2_oddities"); st.caption("Plain rules, not proof. A person checks each meter. Masked IDs only.")
+                k = od.groupby(["problem", "why"]).meter_id.nunique().reset_index(); k["meter_id"] = k.meter_id.map(lambda n: str(n) if n >= 10 or (boss and not hide) else "under 10"); st.dataframe(k.rename(columns={"problem": "Problem", "why": "Rule", "meter_id": "Meters"}), hide_index=True)
+                if boss and not hide: st.dataframe(od[["meter_id", "problem"]].rename(columns={"meter_id": "Meter", "problem": "Problem"}), hide_index=True, height=240)
+                elif not boss: st.caption("Supervisors see the list.")
         with st.expander("Two-minute test: can a new user find the main peak driver?"):
             h = review.tests()
             if len(h): st.caption(f"{len(h)} tests so far: {(h.correct == 1).mean():.0%} correct, typical time {h.seconds.median():.0f} seconds.")

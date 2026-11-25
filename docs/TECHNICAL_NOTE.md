@@ -19,7 +19,7 @@ Solo entry. Problems 6 and 2. **No result on challenge data is reported yet.** R
 
 ## Problem 2: Smart Meter Data Analytics
 
-Gaps stay gaps. Each meter's average day is scaled to sum to 1, so shape is kept apart from size. KMeans groups; the number of groups is the largest that stays stable on random halves. Peak share uses each feeder's ten highest days. Billing-only consumers get a group from a boosted-tree classifier. Actions are costed only for consumers already on time-of-day rates whose evening use pays for the contact. They are chosen on the earlier half of the training months and counted on the later half.
+Gaps stay gaps. Meters that look faulty (stopped, stuck, over load, silent) are listed for a person and left out when groups are learned; a bill mismatch is listed only. No group may be under 3% of meters. Each meter's average day is scaled to sum to 1, so shape is kept apart from size. KMeans groups; the number of groups is the largest that stays stable on random halves. Peak share uses each feeder's ten highest days. Billing-only consumers get a group from a boosted-tree classifier. Actions are costed only for consumers already on time-of-day rates whose evening use pays for the contact. They are chosen on the earlier half of the training months and counted on the later half.
 
 ## How leakage is prevented
 
@@ -38,6 +38,7 @@ Data stays outside the repository. AI sessions are refused. Errors show type and
 - Alerts are shown on screen only. No crew system is connected.
 - One decision on a merged ticket is logged and learned for the lead complaint only.
 - The published fields hold no urgency label, so danger labels come from sub-categories and hand checks.
+- Meter-fault rules are tested only on planted faults. A faulty meter's readings still count in the feeder peak until someone checks it.
 - Outage matching is tested only on a made-up log and assumes the log names the section.
 - All money, staffing and shift rates are assumptions, listed in `common/assumptions.py`.
 

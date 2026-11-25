@@ -81,7 +81,19 @@ def p2(m=1000,days=120):
         if smart:
             ts=np.add.outer(D.values,(np.arange(48)*30).astype("timedelta64[m]")).ravel(); kk=k.ravel(); keep=R.random(len(kk))>.02
             x=pd.DataFrame(dict(meter_id=mid,read_at=ts[keep],kwh=kk[keep].round(4))); rd.append(pd.concat([x,x.sample(5,random_state=i)]))
-    return {"p2_readings":pd.concat(rd),"p2_profile":pf,"p2_billing":bl,"p2_truth":tr}
+    # Planted faults, own random stream so everything else stays the same.
+    Q=np.random.default_rng(5); kinds=["stopped","stuck","silent","bill mismatch","over load"]; ft=[]; sm=[k for k in range(len(rd))]; load={x["meter_id"]:x["sanctioned_load_kw"] for x in pf}
+    for n,k in enumerate(Q.choice(sm,60,replace=False)):
+        x=rd[k].copy(); mid=x.meter_id.iloc[0]; kind=kinds[n%5]; a=D[0]+pd.Timedelta(days=int(Q.integers(5,45))); w=x.read_at.between(a,a+pd.Timedelta(days=int(Q.integers(9,20))))
+        if kind=="stopped": x.loc[w,"kwh"]=0.0
+        if kind=="stuck": x.loc[w,"kwh"]=.25
+        if kind=="silent": x=x[~w]
+        if kind=="over load": x.loc[w&(x.read_at.dt.hour==20),"kwh"]=load[mid]*1.2
+        if kind=="bill mismatch":
+            for r in bl:
+                if r["meter_id"]==mid: r["billed_kwh"]=round(r["billed_kwh"]*.5,1)
+        rd[k]=x; ft.append(dict(meter_id=mid,problem=kind))
+    return {"p2_fault_truth":ft,"p2_readings":pd.concat(rd),"p2_profile":pf,"p2_billing":bl,"p2_truth":tr}
 
 
 @safe_main

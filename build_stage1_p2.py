@@ -40,9 +40,9 @@ t=next(x for x in S[0].shapes if x.has_table).table
 for r in list(t._tbl.tr_lst)[2:]: t._tbl.remove(r)
 for c,x in enumerate(('[Full name, city]','Team lead, builder','Independent')): cell(1,t,1,c,x)
 # 2
-P(2,9,'Odisha has surplus energy in solar hours and a deficit at peak¹. TPCODL has 7.93 lakh smart meters²: 3.8 crore readings daily if half-hourly.')
+P(2,9,'Odisha has a solar-hour surplus and peak deficit¹. TPCODL has 7.93 lakh smart meters²: 3.8 crore readings daily if half-hourly.')
 P(2,14,'Most readings are stored, not used (Applicant Guide). Time-of-day rates (±10%) cover smart-metered consumers above 10 kW³. DISCOMs report gradual load shift since 2024³.')
-P(2,19,"Only 23% of TPCODL's consumers have smart meters²; billing history must fill gaps.")
+P(2,19,"Only 23% of TPCODL's consumers have smart meters²; billing history must fill gaps. TPSODL cites extended summers³.")
 P(2,24,'Tariff-category averages. Measures: wrong-hour energy, peak-driver agreement and run time.')
 src(2,'OERC: ¹FY26 order; ²May 2026 review; ³FY27 order')
 # 3
@@ -72,26 +72,26 @@ line(4.17,4.84,4.17,4.95,col=ORG); line(4.17,4.95,3.04,4.95,col=ORG); line(3.04,
 lab(1.45,4.86,1.5,'Corrections improve groups',ORG)
 # 4
 rm(4,4)
-P(4,9,'Links each group to its kW at peak and a rupee action. Covers billing-only consumers and shows uncertainty.')
+P(4,9,'Links each group to its kW at peak and a rupee action. Flags possible faulty meters. Covers billing-only consumers with uncertainty.')
 P(4,14,'Latest months and one feeder stay locked until final testing. Meters never cross that feeder split.')
-P(4,16,'Energy put in wrong hour',par=1,size=9); P(4,18,'Tariff-category average: measure first',par=1,size=9); P(4,20,'Half the baseline error',par=1,size=9)
+P(4,16,'Wrong-hour energy; utility agrees with groups',par=1,size=9); P(4,18,'Tariff-category average: measure first',par=1,size=9); P(4,20,'Half the error; 90% agreement',par=1,size=9)
 P(4,25,'[2-3 factual lines of experience]')
 t=next(x for x in S[3].shapes if x.has_table).table
-for r,(a,b) in enumerate([('Missing readings','Flag gaps; test with gaps added'),('Unstable groups','Fewer groups; show confidence'),('Sharing the savings','DISCOM and GRIDCO agree before pilot')],1):
+for r,(a,b) in enumerate([('Missing readings','Flag gaps; test with gaps added'),('Unstable groups','Fewer groups; show confidence'),('Shift happens anyway','Compare with consumers not contacted')],1):
     cell(4,t,r,0,a); cell(4,t,r,1,b)
 # 5
-P(5,7,'₹63 lakh'); P(5,8,'Four DISCOMs, after ₹7.5 lakh outreach. Assumed ₹1.80/unit net of tariff. Low −₹7 lakh, high ₹293 lakh.',10)
+P(5,7,'₹63 lakh'); P(5,8,'Four DISCOMs, after ₹7.5 lakh outreach. Assumed ₹1.80/unit. Low −₹7 lakh, high ₹293 lakh.',10)
 P(5,10,'Energy moved (MWh per year)'); P(5,11,'3,917 MWh'); P(5,12,'HT sales 6,267 MU¹ × assumed 25% at peak × 0.25% shifted.',10)
 sh(5,10).text_frame.paragraphs[0].runs[0].font.color.rgb=ORG
 sh(5,14).text_frame.paragraphs[0].runs[0].text='Average peak cut (kW)'; P(5,15,'~1,790 kW'); P(5,16,'3,917 MWh over 365 six-hour peaks.',10)
 for i in (7,11,15): sh(5,i).text_frame.paragraphs[0].runs[0].font.color.rgb=NAVY
 P(5,19,'Planner reviews peak drivers. Division officer approves offers.')
 P(5,22,'₹14 lakh/year TPCODL, ₹26 lakh for four (assumed): support, computing.')
-P(5,25,'TPCODL HT consumers first, then four DISCOMs. Homes later.')
-P(5,28,'Approved machines, sign-in. Reasons shown. Officers approve offers.')
-src(5,'¹OERC May 2026. Outreach ₹50 × 15,008 HT consumers. Low 0.1% × ₹0.50; high 0.5% × ₹3.80')
+P(5,25,'TPCODL HT consumers first, then four DISCOMs. Homes if tariffs allow.')
+P(5,28,'Masked data, sign-in, reasons. Officers approve.')
+src(5,'¹OERC May 2026. Outreach ₹50 to all 15,008 HT consumers. Low 0.1% × ₹0.50, ₹100; high 0.5% × ₹3.80, ₹30')
 # 6
-P(6,105,'DISCOM and GRIDCO. GRIDCO buys cheaper power while the DISCOM gives up tariff, so they must share savings.')
+P(6,105,'DISCOM and GRIDCO. GRIDCO buys cheaper power while the DISCOM gives up tariff, so they agree a split before pilot.')
 P(6,110,'Saving after outreach. Year 1 TPCODL; year 2 adds TPWODL; year 3 the rest. Each reaches 40%, 80%, then 100%. TPCODL alone does not repay.')
 P(6,115,'One division, four months: pipeline, groups, peak dashboard, trial design. ₹10 lakh (assumed): ₹7 lakh development, ₹3 lakh computing and testing.',10.5)
 cost=[10,14,18,26]; sav=[0,9,28,49]; net=[b-a for a,b in zip(cost,sav)]
@@ -115,9 +115,9 @@ for n,ids,z in ((2,(9,14,19,24),13.5),(4,(9,),11.5),(5,(19,22,25,28),12.5),(6,(1
 for n in (2,5,6): sh(n,4).text_frame.paragraphs[0].runs[0].font.size=Pt(9)
 for n in (2,5): sh(n,4).left=I(5.95); sh(n,4).width=I(3.55)
 notes(1,'')
-notes(2,'Surplus in solar hours, deficit in peak: OERC tariff order FY 2025-26. Time-of-day tariff, 10% less in solar hours and 10% more in peak hours, above 10 kW contract demand except irrigation, pumping and agriculture: OERC tariff order FY 2026-27. TPCODL 7,93,363 smart meters, 23% of consumers: OERC review, May 2026. Load shift: TPCODL, TPWODL and TPSODL submitted, when asking for new open-access and captive-plant tariffs, that load has gradually shifted from non-solar to solar hours since 1 April 2024 (same order, p. 35). 7,93,363 x 48 = 3.8 crore; actual interval may differ.')
+notes(2,'TPSODL named the extended summer season as a factor in its sales forecast: OERC tariff order FY 2026-27, p. 14. Surplus in solar hours, deficit in peak: OERC tariff order FY 2025-26. Time-of-day tariff, 10% less in solar hours and 10% more in peak hours, above 10 kW contract demand except irrigation, pumping and agriculture: OERC tariff order FY 2026-27. TPCODL 7,93,363 smart meters, 23% of consumers: OERC review, May 2026. Load shift: TPCODL, TPWODL and TPSODL submitted, when asking for new open-access and captive-plant tariffs, that load has gradually shifted from non-solar to solar hours since 1 April 2024 (same order, p. 35). 7,93,363 x 48 = 3.8 crore; actual interval may differ.')
 notes(3,'Stage 1 uses no challenge data. Stage 2 uses only the masked data supplied.')
-notes(4,'No results are claimed. The prototype has run on made-up data only. Measure: share of daily energy predicted in the wrong hour, on unseen months and an unseen feeder. The target is our own; the baseline is measured in Stage 2.')
+notes(4,'No results are claimed. The prototype has run on made-up data only. Measure: share of daily energy predicted in the wrong hour, on unseen months and an unseen feeder. 90% agreement with a utility-checked sample is our own target too. The target is our own; the baseline is measured in Stage 2.')
 notes(5,'HT sales FY 2025-26 and HT consumers on 31 March 2026 (OERC reviews, May 2026): TPCODL 2,419.66 MU, 11,531; TPWODL 2,408.79 MU, 1,715; TPNODL 962.16 MU, 880; TPSODL 475.91 MU, 882. Total 6,266.52 MU, 15,008. The TPCODL count was 2,234 in March 2023 in the same table, so it should be checked. We treat HT as a stand-in for time-of-day consumers; EHT and homes are excluded.\n25% at peak = 6 of 24 hours, flat-load assumption. 0.25% of that = 3,917 MWh; over 365 x 6 hours = 1,788 kW average.\nMoney: assumed Rs 3 supply-cost gap less about Rs 1.20 (20% of the Rs 5.85 HT energy charge) = Rs 1.80; x 3,917 MWh = Rs 70.5 lakh; less Rs 50 x 15,008 = Rs 7.5 lakh; = Rs 63 lakh. Low: 1,567 MWh x Rs 0.50 - Rs 100 x 15,008 = -Rs 7 lakh. High: 7,833 MWh x Rs 3.80 - Rs 30 x 15,008 = Rs 293 lakh. GRIDCO told OERC that peak market price frequently hovers around Rs 10 per kWh (GRIDCO order FY 2026-27). Shift share, price gap and outreach are assumptions to test in a pilot.')
 notes(6,f'All costs are assumptions. Yearly saving after outreach, Rs lakh: TPCODL 21.5, TPWODL 26.2, TPNODL 10.4, TPSODL 4.9. Cost = Rs 14 lakh + Rs 4 lakh per added DISCOM, as in our Problem 6 deck. Net {net}. ROI = {sum(net)}/{sum(cost)}. IRR: MVP as year 0. Payback = 24 months + 5/23 of year 3. Break-even = 68/86. Stop rule: (0.79 x 63 + 7.5) / 70.5 x 0.25% = 0.2%. Low case loses money every year. TPCODL alone: 47 saved against 52 spent over three years, ROI about -9%.')
 for _s in S[:6]:

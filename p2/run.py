@@ -4,6 +4,7 @@ import duckdb, numpy as np, pandas as pd
 from sklearn.cluster import KMeans
 from sklearn.metrics import adjusted_rand_score
 from sklearn.ensemble import HistGradientBoostingClassifier
+from p2 import oddities
 from p2.actions import break_even, build
 from common.safe import Refused, db_path, group_score, raw, report, safe_main
 
@@ -35,14 +36,16 @@ def gap_test(km, nm_index, shares=(.1, .2, .4)):
     return out
 
 
-def choose_k(X, ks=range(3, 8), runs=6, floor=.9):
-    """Most groups that stay stable when the model is refitted on random halves."""
+def choose_k(X, ks=range(3, 8), runs=6, floor=.9, small=.03):
+    """Most groups that stay stable when refitted on random samples, with no group too small to act on."""
     r = np.random.default_rng(0); out = {}
     for k in ks:
         L = [KMeans(k, n_init=10, random_state=i).fit(X[r.choice(len(X), max(k, int(len(X) * .6)), False)]).predict(X) for i in range(runs)]
         out[k] = float(np.mean([adjusted_rand_score(L[i], L[j]) for i in range(runs) for j in range(i)]))
-    good = [k for k in out if out[k] >= floor]
-    return (max(good) if good else max(out, key=out.get)), out
+    big = lambda k: np.bincount(KMeans(k, n_init=10, random_state=0).fit_predict(X)).min() >= max(10, small * len(X))
+    good = [k for k in out if out[k] >= floor and big(k)]
+    fit = [k for k in out if big(k)] or list(out)
+    return (max(good) if good else max(fit, key=out.get)), out
 
 
 def names(C):
@@ -58,8 +61,12 @@ def main():
     t0 = time.perf_counter(); A, B, p, pk, bill = load(); hold = p.is_holdout
     tr = A[~hold.reindex(A.index).values]
     if len(tr) < 50: raise Refused("Too few smart meters with complete days.")
-    k, st = choose_k(tr.values); km = KMeans(k, n_init=20, random_state=0).fit(tr.values); nm = names(km.cluster_centers_)
-    report("GROUPS", {"meters used": len(tr), "stability by k": {a: round(b, 2) for a, b in st.items()}, "chosen k": k})
+    # Groups are learned without meters that look faulty; those meters are still placed in a group afterwards.
+    odd = set(oddities.find(*oddities.load()).query("problem != 'bill mismatch'").meter_id); ok_m = ~tr.index.isin(odd); L = tr[ok_m]
+    if len(L) < 50: raise Refused("Too few healthy smart meters.")
+    k, st = choose_k(L.values); km = KMeans(k, n_init=20, random_state=0).fit(L.values); nm = names(km.cluster_centers_)
+    report("GROUPS", {"meters used": len(tr), "left out of learning, look faulty": int((~ok_m).sum()) if (~ok_m).sum() >= 10 else "under 10", "stability by k": {a: round(b, 2) for a, b in st.items()}, "chosen k": k})
+    report("PEAK-TO-AVERAGE RATIO OF EACH GROUP (average day)", {nm[i]: f"{c.max()/c.mean():.1f}" for i, c in enumerate(km.cluster_centers_) if (km.labels_ == i).sum() >= 10})
     both = tr.index.intersection(B.index); s1, s2 = km.predict(tr.loc[both].values), km.predict(B.loc[both].values)
     cat1 = tr.groupby(p.consumer_category.reindex(tr.index).values).mean(); overall = tr.mean()
     def err(ix):  # predict unseen-month shape from train-month information
