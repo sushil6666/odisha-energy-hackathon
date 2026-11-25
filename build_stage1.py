@@ -46,7 +46,7 @@ P(2,19,'Odia, English and mixed script; noisy labels; one outage can create hund
 P(2,24,"Keyword rules and first routing. Measures: category-average accuracy, safety recall, false alarms and routing accuracy.")
 src(2,'OERC: ¹tariff order FY26; ²2022-23 standards; ³FY26 reviews')
 # 3
-P(3,9,'Agents and section officers see category, urgency, office and reason. Danger calls come first; repeats merge into one ticket.')
+P(3,9,'Agents and section officers see category, urgency, office and reason. Danger alerts go out at once; repeats merge into one ticket.')
 P(3,14,'Word and character patterns suit mixed script. Safety keywords only raise urgency. Multilingual models join only if they win.')
 P(3,25,'Complaint text, outcomes, locations, routing trail, time limits and office list.')
 P(3,27,'Outage logs, call transcripts, feedback and event calendar.')
@@ -68,7 +68,7 @@ W=C(255,255,255); X=[(.65,.72),(1.52,.9),(2.57,.95),(3.67,1.0),(4.82,.75)]
 for (x,w),(tx,f,g) in zip(X,[('Complaint text',W,INK),('Strip personal details',W,INK),('AI: type, urgency, office',NAVY,W),('Officer checks danger, unsure',C(0xFB,0xE4,0xDA),INK),('Right office',W,INK)]): box(x,w,tx,f,g)
 for a,b in zip(X,X[1:]): line(a[0]+a[1],4.62,b[0],4.62,True)
 line(3.04,4.4,3.04,4.26); line(3.04,4.26,5.2,4.26); line(5.2,4.26,5.2,4.4,True)
-lab(3.15,4.09,2.0,'Confident, non-danger cases',NAVY)
+lab(3.12,4.09,2.1,'Confident cases and danger alerts',NAVY)
 line(4.17,4.84,4.17,4.95,col=ORG); line(4.17,4.95,3.04,4.95,col=ORG); line(3.04,4.95,3.04,4.84,True,ORG)
 lab(1.52,4.86,1.45,'Overrides improve the AI',ORG)
 # 4
@@ -90,7 +90,7 @@ for i in (7,11,15): sh(5,i).text_frame.paragraphs[0].runs[0].font.color.rgb=NAVY
 P(5,19,'Agents confirm danger alerts. Section officers correct routing.')
 P(5,22,'₹12 lakh/year for TPCODL, ₹24 lakh for four (assumed): support and hosting.')
 P(5,25,'One TPCODL division in shadow mode, then all 20, then four DISCOMs.')
-P(5,28,'Data stays on approved machines. Reasons shown. People check danger cases.')
+P(5,28,'Data stays on approved machines. Reasons shown. People confirm danger alerts.')
 src(5,'¹OERC 2022-23. Low 40% × 2 min; high 70% × 4 min')
 # 6
 P(6,105,'DISCOMs, sharing one system: less sorting time and earlier danger alerts. Safety value and delay payments are not counted.')

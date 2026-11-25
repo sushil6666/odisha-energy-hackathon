@@ -14,7 +14,7 @@ with st.sidebar:
     st.header("Settings")
     officer = st.selectbox("Signed in as", ["Officer 1", "Officer 2", "Supervisor"])
     hide = st.checkbox("Hide record details", value=not SYN, help="Keep on for any recording or demo of real data (Terms 8.8).")
-    st.caption("Runs on this computer only. A person decides every danger and unsure case.")
+    st.caption("Runs on this computer only. Danger alerts go out at once; a person confirms each one. In this prototype, alerts are shown here only.")
 (st.warning("Made-up data. Not real results.") if SYN else st.error("REAL DATA: do not record, screenshot or share this screen."))
 desk, peak = st.tabs(["Complaint desk (P6)", "Feeder peak (P2)"])
 LANES = [("danger", "Danger"), ("unsure", "Needs a person"), ("auto", "Auto-routed")]
@@ -26,12 +26,13 @@ def ticket(r, e):
         with a:
             st.markdown("**Ticket**" if hide else f"**{r.complaint_id}** · {r.section} · {r.urban_rural} · {r.channel} · {r.created_at:%d %b %H:%M}" + (f" · **{r.repeats} repeats merged**" if r.repeats > 1 else ""))
             st.text("(hidden)" if hide else r.text)
-            if r.lane == "danger": st.error("Why danger: " + ("(hidden)" if hide else r.danger_why))
+            if r.lane == "danger":
+                st.error(("Alert sent at once. " if hide else f"Alert sent at once to {r.alert_office}. ") + "Why danger: " + ("(hidden)" if hide else r.danger_why))
             st.caption(f"Why {r.category}: {'(hidden)' if hide else r.why} · confidence {r.confidence:.0%}")
         with b, st.form(f"f_{r.complaint_id}", border=False):
             cat = st.selectbox("Category", e["categories"], e["categories"].index(r.category), key=f"c_{r.complaint_id}")
             off = st.selectbox("Office", e["offices"], e["offices"].index(r.office) if r.office in e["offices"] else 0, key=f"o_{r.complaint_id}")
-            dan = st.checkbox("Danger confirmed", value=r.lane == "danger", key=f"d_{r.complaint_id}")
+            dan = st.checkbox("Danger confirmed (untick to withdraw the alert)" if r.lane == "danger" else "Danger", value=r.lane == "danger", key=f"d_{r.complaint_id}")
             if st.form_submit_button("Save decision"):
                 feedback.add(complaint_id=r.complaint_id, officer=officer, ai_category=r.category, category=cat, ai_office=r.office, office=off, ai_danger=r.lane == "danger", danger=dan)
                 st.rerun()
@@ -43,9 +44,9 @@ with desk:
     else:
         d = q("select * from p6_queue"); done = feedback.latest(); lead = d[d.is_lead]; todo = lead[~lead.complaint_id.isin(done.index)]
         m = st.columns(4)
-        m[0].metric("Danger waiting", int((todo.lane == "danger").sum())); m[1].metric("Needs a person", int((todo.lane == "unsure").sum()))
-        m[2].metric("Auto-routed", f"{(d.lane == 'auto').mean():.0%}"); m[3].metric("Complaints merged away", len(d) - len(lead))
-        st.caption(f"Automation threshold: {'none reaches 95%' if e['auto_t'] is None else format(e['auto_t'], '.2f')} (from {e['auto_from']}). Danger is never automated.")
+        m[0].metric("Danger alerts", int((todo.lane == "danger").sum())); m[1].metric("Needs a person", int((todo.lane == "unsure").sum()))
+        m[2].metric("Auto-routed", f"{(d.lane == 'auto').mean():.0%}"); m[3].metric("Merged repeats", len(d) - len(lead))
+        st.caption(f"Automation threshold: {'none reaches 95%' if e['auto_t'] is None else format(e['auto_t'], '.2f')} (from {e['auto_from']}). Danger tickets are never closed or re-routed without a person.")
         for t, (k, nm) in zip(st.tabs([n for _, n in LANES] + ["Try one", "Time and cost", "Audit log"]), LANES + [("try", ""), ("cost", ""), ("log", "")]):
             with t:
                 if k == "try":
@@ -56,7 +57,7 @@ with desk:
                     if not has("p6_replay"): st.info("Run `./run.sh replay` first.")
                     else:
                         r = q("select * from p6_replay"); case = st.radio("Staffing assumption", ["low", "expected", "high"], 1, horizontal=True); x = r[r.case == case]
-                        st.caption(f"{x.officers.iloc[0]} officer(s) on duty all day, {x.minutes.iloc[0]:.0f} minutes a case (assumed). A wrong office waits the full recorded time.")
+                        st.caption(f"{x.officers.iloc[0]} officer(s) on duty all day, {x.minutes.iloc[0]:.0f} minutes a case (assumed). A wrong office waits the full recorded time. Danger alerts leave at once.")
                         z = x.melt("complaints_in", ["recorded_mean", "ours_mean"], "time", "mins"); z["time"] = z.time.map({"recorded_mean": "Recorded", "ours_mean": "Ours"})
                         st.plotly_chart(px.bar(z, x="mins", y="complaints_in", color="time", barmode="group", orientation="h", labels={"mins": "Average minutes to the right office", "complaints_in": "", "time": ""}), width="stretch")
                         st.dataframe(x[["complaints_in", "n", "recorded_median", "ours_median", "recorded_p90", "ours_p90", "share_slower"]].round(2), hide_index=True)

@@ -18,12 +18,14 @@ def officer_finish(arrive, danger, officers, minutes):
     return out
 
 
-def ours(arrive, lane, right, recorded, officers, minutes):
+def ours(arrive, lane, right, recorded, officers, minutes, alert_right=None):
     """Cautious: an officer is assumed only to accept our office, never to correct it.
     Any wrong office waits the full recorded time on top of ours."""
     arrive = np.asarray(arrive, float); lane = np.asarray(lane); t = np.full(len(arrive), A.MACHINE_MINUTES); p = lane != "auto"
     if p.any(): t[p] = officer_finish(arrive[p], lane[p] == "danger", officers, minutes) - arrive[p]
-    return t + np.where(right, 0, recorded)
+    t = t + np.where(right, 0, recorded)
+    # A danger alert leaves at once. It helps only when it reaches the office that really handled the case.
+    return t if alert_right is None else np.where((lane == "danger") & alert_right, A.MACHINE_MINUTES, t)
 
 
 @safe_main
@@ -34,16 +36,19 @@ def main():
     if len(ev) < 10: raise Refused("Too few complaints with a usable routing trail.")
     t0 = time.perf_counter(); e = engine.fit(engine.training_rows(d)); t1 = time.perf_counter(); s = engine.score(e, ev); t2 = time.perf_counter()
     rec = (ev.right_office_at - ev.created_at).dt.total_seconds().values / 60; arr = (ev.created_at - ev.created_at.min()).dt.total_seconds().values / 60
+    al = (s.alert_office == ev.final_office).values; nd = int((s.lane == "danger").sum()); td = int(((s.lane == "danger") & ev.is_danger).sum())
     right = (s.office == ev.final_office).values; rows = []
     for nm, (o, m) in A.OFFICER.items():
-        u = ours(arr, s.lane.values, right, rec, o, m)
-        for g, k in {"all": np.ones(len(ev), bool), "danger queue": (s.lane == "danger").values, "needs a person": (s.lane == "unsure").values, "auto-routed": (s.lane == "auto").values}.items():
+        u = ours(arr, s.lane.values, right, rec, o, m, al); old = ours(arr, s.lane.values, right, rec, o, m)
+        for g, k in {"all": np.ones(len(ev), bool), "danger queue": (s.lane == "danger").values, "danger queue, labelled danger": ((s.lane == "danger") & ev.is_danger).values, "needs a person": (s.lane == "unsure").values, "auto-routed": (s.lane == "auto").values}.items():
             if k.sum() >= 10:
                 rows.append(dict(case=nm, officers=o, minutes=m, complaints_in=g, n=int(k.sum()), recorded_median=float(np.median(rec[k])), ours_median=float(np.median(u[k])),
-                                 recorded_mean=float(rec[k].mean()), ours_mean=float(u[k].mean()), recorded_p90=float(np.quantile(rec[k], .9)), ours_p90=float(np.quantile(u[k], .9)), share_slower=float((u[k] > rec[k]).mean())))
+                                 recorded_mean=float(rec[k].mean()), ours_mean=float(u[k].mean()), person_first_mean=float(old[k].mean()), person_first_median=float(np.median(old[k])), recorded_p90=float(np.quantile(rec[k], .9)), ours_p90=float(np.quantile(u[k], .9)), share_slower=float((u[k] > rec[k]).mean())))
     r = pd.DataFrame(rows)
     report("REPLAY, minutes to the right office (recorded -> ours)", {f"{x.case}: {x.complaints_in} (n={x.n})": f"median {x.recorded_median:.0f} -> {x.ours_median:.0f}; mean {x.recorded_mean:.0f} -> {x.ours_mean:.0f}; "
            f"slowest tenth {x.recorded_p90:.0f} -> {x.ours_p90:.0f}; slower for {x.share_slower:.0%}" for x in r.itertuples()})
+    if nd >= 10 and td >= 10: report("DANGER ALERTS SENT AT ONCE", {"alerts per 1,000 complaints": f"{1000*nd/len(ev):.0f}", "labelled danger among alerts": f"{td/nd:.0%}", "unneeded alerts per labelled danger case": f"{(nd-td)/td:.1f}",
+        **{f"{x.case}: mean minutes, labelled danger, person first -> at once": f"{x.person_first_mean:.1f} -> {x.ours_mean:.1f}" for x in r.itertuples() if x.complaints_in == "danger queue, labelled danger"}})
     sec = (t2 - t1) / len(ev) * 1000; person = float((s.lane != "auto").mean())
     power = sec / 3600 * A.LAPTOP_WATTS / 1000 * A.RUPEES_PER_UNIT
     off = {n: 1000 * person * m / 60 * A.WAGE_PER_HOUR for n, (_, m) in A.OFFICER.items()}; sup = A.SUPPORT_PER_YEAR / A.CASES_PER_YEAR * 1000

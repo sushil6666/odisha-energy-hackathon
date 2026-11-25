@@ -16,6 +16,7 @@
 !synth/*.py
 !tests/*.py
 !dashboard/app.py
+!dashboard/label.py
 !dashboard/.streamlit/config.toml
 !dbt/dbt_project.yml
 !dbt/profiles.yml

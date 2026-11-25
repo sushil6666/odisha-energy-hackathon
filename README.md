@@ -17,6 +17,7 @@ Deadlines (IST): Stage 1, 15 Dec 2026 23:59. Stage 2, 3 Jan 2027 23:59.
 python3 -m venv ~/venvs/oeh && ~/venvs/oeh/bin/pip install -r requirements.txt
 ./run.sh all          # made-up data, dbt, both baselines, tests
 ./run.sh desk         # train the engine and build the officer queue; --learn adds officer decisions
+./run.sh label        # check 500 training labels by hand; answers stay in the data folder
 ./run.sh replay       # time to the right office, run time, cost per 1,000
 ./run.sh volume 20    # P2 speed test on copied made-up readings
 ./run.sh dashboard    # opens on this computer only
@@ -36,6 +37,6 @@ Real data: put Parquet files in `~/odisha-energy-data/raw/` and run `OEH_DATA=~/
 
 Third-party licences (from package metadata): dbt-core, dbt-duckdb, pyarrow, streamlit: Apache-2.0. duckdb, plotly, pytest: MIT. pandas, scikit-learn: BSD-3-Clause. numpy: BSD-3-Clause and others.
 
-Officer screen: danger queue, unsure queue, auto-routed spot checks, reasons, override and an append-only log (kept in the data folder). The danger and unsure queues always need a person. `p6_handcheck.parquet` (complaint_id, category, danger) holds your hand-checked labels; with 200 or more it sets the automation threshold.
+Officer screen: danger queue, unsure queue, auto-routed spot checks, reasons, override and an append-only log (kept in the data folder). Danger alerts go out at once and a person confirms each; unsure cases wait for a person. No alert leaves the computer in this prototype. `p6_handcheck.parquet` (complaint_id, category, danger) holds your hand-checked labels; it must be a random sample; with 200 or more random rows, checked labels set the automation threshold.
 
 Every assumed rate is in `common/assumptions.py`. The replay assumes an officer only accepts our office, so a wrong one waits the full recorded time.

@@ -83,6 +83,7 @@ def main():
     d=data_dir()
     if d!=SYNTH.resolve(): raise Refused("Generator writes only to the synthetic folder.")
     (d/"raw").mkdir(parents=True,exist_ok=True); (d/"SYNTHETIC").write_text("made-up data\n")
+    for f in ("label_sample.parquet","labels.sqlite","officer_log.sqlite"): (d/f).unlink(missing_ok=True)
     for k,v in {**p6(),**p2()}.items():
         x=pd.DataFrame(v)
         for c in x.select_dtypes("datetime"): x[c]=x[c].astype("datetime64[us]")

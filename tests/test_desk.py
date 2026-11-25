@@ -11,7 +11,7 @@ def rows(n=240):
     T = [("bill too high please check", "billing", False), ("no power in village", "interruption", False), ("live wire fallen near road", "safety", True), ("pole is sparking badly", "safety", True)]
     r = np.random.default_rng(0); k = r.integers(4, size=n)
     return pd.DataFrame(dict(complaint_id=[f"C{i}" for i in range(n)], text=[T[i][0] + f" w{r.integers(9)}" for i in k], label_category=[T[i][1] for i in k],
-        is_danger=[T[i][2] for i in k], checked=True, section="S1", final_office=[("SAFE" if T[i][2] else "OPS") for i in k], split="train"))
+        is_danger=[T[i][2] for i in k], checked=True, random_check=True, section="S1", final_office=[("SAFE" if T[i][2] else "OPS") for i in k], split="train"))
 
 def log(cid="C1", **k):
     feedback.add(**{**dict(complaint_id=cid, officer="Officer 1", ai_category="billing", category="metering", ai_office="A", office="B", ai_danger=False, danger=True), **k})
@@ -57,3 +57,10 @@ def test_screen_hides_every_record_field():
     ids = [c.key[2:] for c in a.selectbox if str(c.key).startswith("c_")]
     shown = " ".join([m.value for m in a.markdown] + [x.value for x in a.text] + [x.value for x in a.caption] + [x.value for x in a.error])
     assert not a.exception and ids and not any(i in shown for i in ids) and all(x.value == "(hidden)" for x in a.text) and not any("complaint_id" in d.value.columns for d in a.dataframe)
+
+def test_alert_goes_to_the_office_that_handles_danger():
+    e = engine.fit(rows()); s = engine.score(e, pd.DataFrame({"text": ["sparking", "bill too high please check"], "section": ["S1", "S1"]}))
+    assert s.alert_office[0] == "SAFE" and s.alert_office[1] == ""
+
+def test_threshold_ignores_rows_picked_for_being_hard():
+    d = rows(); d["random_check"] = False; assert engine.fit(d)["auto_from"] == "utility labels"
