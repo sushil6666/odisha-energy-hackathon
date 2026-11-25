@@ -16,6 +16,7 @@ Deadlines (IST): Stage 1, 15 Dec 2026 23:59. Stage 2, 3 Jan 2027 23:59.
 ```bash
 python3 -m venv ~/venvs/oeh && ~/venvs/oeh/bin/pip install -r requirements.txt
 ./run.sh all          # made-up data, dbt, both baselines, tests
+./run.sh desk         # train the engine and build the officer queue; --learn adds officer decisions
 ./run.sh dashboard    # opens on this computer only
 ```
 
@@ -32,3 +33,5 @@ Real data: put Parquet files in `~/odisha-energy-data/raw/` and run `OEH_DATA=~/
 | `dashboard/` | Streamlit, read-only, summaries only |
 
 Third-party licences (from package metadata): dbt-core, dbt-duckdb, pyarrow, streamlit: Apache-2.0. duckdb, plotly, pytest: MIT. pandas, scikit-learn: BSD-3-Clause. numpy: BSD-3-Clause and others.
+
+Officer screen: danger queue, unsure queue, auto-routed spot checks, reasons, override and an append-only log (kept in the data folder). The danger and unsure queues always need a person. `p6_handcheck.parquet` (complaint_id, category, danger) holds your hand-checked labels; with 200 or more it sets the automation threshold.

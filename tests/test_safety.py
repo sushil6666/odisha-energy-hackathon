@@ -4,7 +4,7 @@ import numpy as np, pandas as pd, pytest
 from common import safe
 from common.metrics import recall_threshold, safe_automation, wilson
 from p6.text import clean, clusters, danger_word, pair_scores, rule, script
-import p6.run as r6
+import p6.engine as r6
 
 REPO = Path(__file__).resolve().parents[1]
 

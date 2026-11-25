@@ -2,3 +2,8 @@
 gatherUsageStats = false
 [server]
 address = "127.0.0.1"
+[client]
+toolbarMode = "minimal"
+showErrorDetails = "none"
+[runner]
+magicEnabled = false

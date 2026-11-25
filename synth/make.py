@@ -52,7 +52,9 @@ def p6(n=6000):
             if first!=final: trail.append(dict(complaint_id=f"C{i:06d}",seq=2,office=final,assigned_at=t+pd.Timedelta(hours=hrs/2)))
             truth.append(dict(complaint_id=f"C{i:06d}",true_category=c,true_danger=bool(d),true_office=final,language=lang,
               true_fault=f"F{len(truth)}" if burst==1 else f"B{t0.value}_{sec}")); i+=1
-    return {"p6_complaints":rows,"p6_routing":trail,"p6_truth":truth}
+    early=[k for k,r in enumerate(rows) if r["created_at"]<pd.Timestamp("2025-09-01")]
+    hand=[dict(complaint_id=truth[k]["complaint_id"],category=truth[k]["true_category"],danger=truth[k]["true_danger"]) for k in R.choice(early,500,replace=False)]
+    return {"p6_handcheck":hand,"p6_complaints":rows,"p6_routing":trail,"p6_truth":truth}
 
 
 def p2(m=360,days=120):
