@@ -2,10 +2,11 @@
 import sys, time; from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import duckdb, pandas as pd, plotly.express as px, streamlit as st
+from common import auth
 from common.safe import SYNTH, data_dir, db_path
 from p2 import review
-from p6 import engine, feedback
-from p6.text import clean
+from p6 import engine, feedback, timing
+from p6.text import SAFETY_QUESTION, clean
 
 st.set_page_config(page_title="Odisha complaint desk", layout="wide")
 st.markdown("<style>[data-testid=stText],[data-testid=stText] *{font-family:'Source Sans Pro','Nirmala UI','Noto Sans Oriya','Kalinga',sans-serif}"
@@ -22,15 +23,36 @@ def show(f, h=340):
     f.update_layout(height=h, margin=dict(l=10, r=10, t=30, b=10), legend_title_text="", font=dict(size=13)); st.plotly_chart(f, width="stretch")
 
 
+def sign_in():
+    """Real data always needs a sign-in. Made-up data needs one once an account exists."""
+    if SYN and not auth.any_users():
+        officer = st.sidebar.selectbox("Working as (demo, no sign-in)", ["Officer 1", "Officer 2", "Supervisor"]); return officer, "supervisor" if officer == "Supervisor" else "officer"
+    u = st.session_state.get("user"); now = time.time()
+    if u and now - u["seen"] < auth.IDLE_SECONDS:
+        u["seen"] = now
+        st.sidebar.caption(f"Signed in as {u['name']} ({u['role']})")
+        if st.sidebar.button("Sign out"): st.session_state.clear(); st.rerun()
+        return u["name"], u["role"]
+    st.session_state.pop("user", None); st.title("Sign in")
+    if not auth.any_users(): st.info("No accounts yet. In your own terminal: `./run.sh user NAME supervisor`"); st.stop()
+    with st.form("signin"):
+        n, p = st.text_input("Name"), st.text_input("Password", type="password")
+        if st.form_submit_button("Sign in", type="primary"):
+            role, msg = auth.check(n, p)
+            if role: st.session_state.user = dict(name=n, role=role, seen=now); st.rerun()
+            st.error(msg)
+    st.stop()
+
+
+officer, role = sign_in(); boss = role == "supervisor"
 with st.sidebar:
     st.header("Settings")
-    officer = st.selectbox("Working as", ["Officer 1", "Officer 2", "Supervisor"])
     hide = st.checkbox("Hide record details", value=not SYN, help="Keep on for any recording or demo of real data (Terms 8.8).")
     st.caption("Runs on this computer only. Danger alerts go out at once; a person confirms each one. In this prototype, alerts are shown here only.")
 st.title("Odisha electricity desk")
 if SYN: st.warning("Made-up data. Not real results.")
 else: st.error("REAL DATA: do not record, screenshot or share this screen.")
-desk, view, proof, peak = st.tabs(["Complaint desk", "Management view", "Time and cost", "Feeder peak"])
+desk, trial, view, proof, peak = st.tabs(["Complaint desk", "Timed trial", "Management view", "Time and cost", "Feeder peak"])
 LANES = [("danger", "Danger"), ("unsure", "Needs a person"), ("auto", "Auto-routed")]
 RED = {"strong": "Strong alert", "possible": "Possible danger"}
 
@@ -45,6 +67,9 @@ def ticket(r, e):
                 m = f"**{RED[r.alert_level]}, sent at once**" + ("" if hide else f" to {r.alert_office}. Why: {r.danger_why}")
                 (st.error if r.alert_level == "strong" else st.warning)(m)
             st.caption(f"Why {nice(r.category).lower()}: {'(hidden)' if hide else r.why} · confidence {r.confidence:.0%}" + ("" if hide or pd.isna(r.due_at) else f" · due {r.due_at:%d %b %H:%M}"))
+            if not hide and r.outage_id: st.caption(f"Inside logged outage {r.outage_id}." + (" Kept as its own ticket." if r.lane == "danger" or r.repeats == 1 else ""))
+            if r.lane == "unsure" or r.alert_level == "possible":
+                with st.expander("Safety question to ask"): st.text(f"{SAFETY_QUESTION[0]}\n{SAFETY_QUESTION[1]}")
         with b, st.form(f"f_{r.complaint_id}", border=False):
             x, y = st.columns(2)
             cat = x.selectbox("Category", e["categories"], e["categories"].index(r.category), format_func=nice, key=f"c_{r.complaint_id}")
@@ -75,7 +100,7 @@ with desk:
                     f = feedback.summary(); z = st.columns(5); z[0].metric("Decisions", f["decided"])
                     if f["decided"]:
                         z[1].metric("Category kept", f"{f['category kept']:.0%}"); z[2].metric("Office kept", f"{f['office kept']:.0%}"); z[3].metric("Alerts withdrawn", f["danger alarms dismissed"]); z[4].metric("Danger added", f["danger added by officer"])
-                        if not hide: st.dataframe(done.reset_index()[feedback.COLS], hide_index=True)
+                        if not hide and boss: st.dataframe(done.reset_index()[feedback.COLS], hide_index=True)
                     else: st.info("No decisions yet. Save one in the Danger tab.")
                     st.caption("Decisions cannot be edited or deleted; a newer one replaces an older one. `./run.sh desk --learn` retrains with them.")
                 else:
@@ -84,8 +109,32 @@ with desk:
                     st.caption(f"{len(z)} waiting. " + {"danger": "Most likely danger first.", "unsure": "Earliest deadline first.", "auto": "Already sent; spot-check the least sure."}[k])
                     for r in z.head(8).itertuples(): ticket(r, e)
 
+with trial:
+    st.markdown("#### Does our suggestion save time?"); st.caption("Tickets alternate: no suggestion, then suggestion. The first four per person are practice. Measures reading and deciding only. Danger tickets are left out.")
+    e = engine.read()
+    if e is None or not has("p6_queue"): st.info("Run `./run.sh desk` first.")
+    elif hide and not SYN: st.info("Turn off Hide record details to run the trial. Never record this screen.")
+    else:
+        sm = timing.summary(); z = st.columns(2)
+        for c, (k, nm) in zip(z, (("without", "Without suggestion"), ("with", "With suggestion"))): c.metric(nm, f"{sm[k]['minutes']:.1f} min, {sm[k]['office_right']:.0%} right office" if k in sm else f"needs {timing.MIN_N} tickets")
+        t = st.session_state.get("trial")
+        if t is None:
+            if st.button("Next ticket", type="primary"):
+                r, mode = timing.next_ticket(q("select * from p6_queue"), officer)
+                if r is None: st.success("No tickets left.")
+                else: st.session_state.trial = dict(r=r.to_dict(), mode=mode, t0=time.time()); st.rerun()
+        else:
+            r, aid = t["r"], t["mode"] == "with"
+            with st.container(border=True): st.text("(hidden)" if hide else r["text"]); st.caption(("" if hide else f"{r['section']} · {r['urban_rural']} · ") + ("with suggestion" if aid else "without suggestion"))
+            with st.form("trial_form_" + r["complaint_id"], border=False):
+                x, y = st.columns(2); cat = x.selectbox("Category", e["categories"], e["categories"].index(r["category"]) if aid else None, format_func=nice); off = y.selectbox("Office", e["offices"], e["offices"].index(r["office"]) if aid else None)
+                if st.form_submit_button("Save", type="primary"):
+                    if cat is None or off is None: st.error("Choose both first.")
+                    else: timing.add(officer, r["complaint_id"], t["mode"], time.time() - t["t0"], cat, off); st.session_state.trial = None; st.rerun()
+
 with view:
-    if not has("p6_by_section"): st.info("Run `./run.sh desk` first.")
+    if not boss: st.info("For supervisors.")
+    elif not has("p6_by_section"): st.info("Run `./run.sh desk` first.")
     else:
         a, b = st.columns(2, gap="large"); s = q("select * from p6_by_section"); s["label_category"] = s.label_category.map(nice); mo = q("select * from p6_by_month"); mo["label_category"] = mo.label_category.map(nice)
         with a:
@@ -98,12 +147,13 @@ with view:
         if hide: st.info(f"{len(o)} groups of three or more outage complaints (details hidden).")
         elif len(o): st.dataframe(o.rename(columns=nice), hide_index=True)
         else: st.info("None found.")
-        st.caption("Outage complaints from one section, each within two hours of the next. Matching to feeder trips needs the outage log.")
+        st.caption("Outage complaints from one section, each within two hours of the next. Groups are matched to the outage log when one is given.")
 
 with proof:
-    if not has("p6_replay"): st.info("Run `./run.sh replay` first.")
+    if not boss: st.info("For supervisors.")
+    elif not has("p6_replay"): st.info("Run `./run.sh replay` first.")
     else:
-        r = q("select * from p6_replay"); case = st.radio("Staffing assumption", ["low", "expected", "high"], 1, horizontal=True, format_func=nice); x = r[r.case == case]; w = x[x.complaints_in == "all"].iloc[0]; k2 = q("select * from p6_cost")
+        r = q("select * from p6_replay"); case = st.radio("Staffing assumption", list(r.case.unique()), 1, horizontal=True, format_func=nice); x = r[r.case == case]; w = x[x.complaints_in == "all"].iloc[0]; k2 = q("select * from p6_cost")
         z = st.columns(4); z[0].metric("Average before", f"{w.recorded_mean:.0f} min"); z[1].metric("Average with us", f"{w.ours_mean:.0f} min"); z[2].metric("Slower than before", f"{w.share_slower:.0%}"); z[3].metric("Cost per 1,000", f"₹{k2.rupees.sum():,.0f}")
         st.caption(f"{x.officers.iloc[0]} officer(s) on duty all day, {x.minutes.iloc[0]:.0f} minutes a case (assumed). A wrong office waits the full recorded time. Danger alerts leave at once.")
         g = x.melt("complaints_in", ["recorded_mean", "ours_mean"], "time", "mins"); g["time"] = g.time.map({"recorded_mean": "Recorded", "ours_mean": "Ours"}); g["complaints_in"] = g.complaints_in.map(nice)
@@ -127,7 +177,7 @@ with peak:
         if has("p2_actions"):
             st.markdown("#### " + "One costed action per group"); st.caption("Sample meters only, one year, after outreach cost. Low / expected / high use the assumed rates. Consumers not on time-of-day rates are never counted.")
             x = q("select * from p2_actions"); tri = lambda p, k=1, u="": [" / ".join(("−" if v < 0 else "") + f"{u}{abs(v*k):,.0f}" for v in (i, j, l)) if pd.notna(j) else "not counted" for i, j, l in zip(x[p + "_low"], x[p + "_expected"], x[p + "_high"])]
-            st.dataframe(pd.DataFrame({"Group": x.segment.map(lambda s: new.get(s) or s), "Action": x.action, "Meters": x.meters, "On time-of-day rates": x.eligible.map(lambda v: "under 10" if pd.isna(v) else f"{v:.0f}"), "Watts cut": tri("kw", 1000), "Rupees": tri("rupees", 1, "₹"), "Status": x.status.map(nice), "Officer": x.segment.map(lambda s: nice(rv.decision[s]) if s in rv.index else "Not reviewed")}), hide_index=True)
+            st.dataframe(pd.DataFrame({"Group": x.segment.map(lambda s: new.get(s) or s), "Action": x.action, "Meters": x.meters, "On time-of-day rates": x.eligible.map(lambda v: "under 10" if pd.isna(v) else f"{v:.0f}"), "Worth contacting": x.contacted.map(lambda v: "under 10" if pd.isna(v) else f"{v:.0f}"), "Contact must cost under": x.reach_limit.map(lambda v: "not shown" if pd.isna(v) else f"₹{v:.0f} a year"), "Watts cut": tri("kw", 1000), "Rupees": tri("rupees", 1, "₹"), "Status": x.status.map(nice), "Officer": x.segment.map(lambda s: nice(rv.decision[s]) if s in rv.index else "Not reviewed")}), hide_index=True)
             with st.expander("Officer review: rename a group, approve or reject its action"), st.form("rv"):
                 c = st.columns(3); s = c[0].selectbox("Group", sorted(d.segment_id.unique())); n = c[1].text_input("Better name (optional)", max_chars=40); v = c[2].radio("Action", ["approve", "reject"], horizontal=True, format_func=nice)
                 if st.form_submit_button("Save review"): review.decide(officer, s, n.strip() or new.get(s) or s, v); st.rerun()

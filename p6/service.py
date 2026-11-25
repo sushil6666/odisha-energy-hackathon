@@ -1,8 +1,10 @@
 """Small scoring service for complaint software. This computer only; keeps and logs nothing.
-POST http://127.0.0.1:8777/score  {"complaints": [{"complaint_id": "1", "complaint_text": "...", "section": "S01"}]}"""
-import json
+POST http://127.0.0.1:8777/score  {"complaints": [{"complaint_id": "1", "complaint_text": "...", "section": "S01"}]}
+Header: X-Key, from service.key beside the data."""
+import hmac, json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import pandas as pd
+from common import auth
 from common.safe import Refused, safe_main
 from p6 import engine, predict, urgency
 
@@ -20,7 +22,7 @@ def handle(e, lim, body):
     except Exception: return 500, {"error": "could not score"}
 
 
-def handler(e, lim):
+def handler(e, lim, key):
     class H(BaseHTTPRequestHandler):
         def log_message(self, *a): pass
         def send(self, s, d):
@@ -31,6 +33,7 @@ def handler(e, lim):
         def do_POST(self):
             try: n = int(self.headers.get("Content-Length", 0))
             except ValueError: n = 0
+            if not hmac.compare_digest(self.headers.get("X-Key", "").encode(), key.encode()): return self.send(401, {"error": "key missing or wrong"})
             if not self.ok() or self.path != "/score": return self.send(404, {"error": "not found"})
             if not 0 < n <= MAX_BYTES: return self.send(413, {"error": "too large or empty"})
             self.send(*handle(e, lim, self.rfile.read(n)))
@@ -42,5 +45,5 @@ def main():
     e = engine.read()
     if e is None: raise Refused("Run ./run.sh desk first.")
     print(f"Scoring service on http://127.0.0.1:{PORT}/score (Ctrl+C to stop)")
-    ThreadingHTTPServer(("127.0.0.1", PORT), handler(e, urgency.limits())).serve_forever()
+    ThreadingHTTPServer(("127.0.0.1", PORT), handler(e, urgency.limits(), auth.service_key())).serve_forever()
 if __name__ == "__main__": main()

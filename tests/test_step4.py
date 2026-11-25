@@ -26,4 +26,4 @@ def test_no_money_without_time_of_day_rates(): assert pd.isna(build(meters(20, F
 def test_small_groups_hidden():
     assert len(build(meters(9, True))) == 0
     r = build(meters(20, [True] * 9 + [False] * 11)).iloc[0]; assert pd.isna(r.rupees_expected) and pd.isna(r.eligible)
-def test_loss_is_said_plainly(): assert build(meters(20, True, 1.)).iloc[0].status == "costed, not worth it yet"
+def test_loss_is_said_plainly(): assert build(meters(20, True, 1.)).iloc[0].status == "not counted: too few use enough to pay for contact" and build(meters(20, True, 1.)).iloc[0].all_expected < 0

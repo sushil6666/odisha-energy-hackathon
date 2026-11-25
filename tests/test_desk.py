@@ -1,6 +1,7 @@
 import sqlite3
 import numpy as np, pandas as pd, pytest
 from p6 import engine, feedback
+from p6.text import SAFETY_QUESTION
 
 
 @pytest.fixture
@@ -56,7 +57,7 @@ def test_screen_hides_every_record_field():
     next(c for c in a.checkbox if c.label.startswith("Hide")).set_value(True); a.run()
     ids = [c.key[2:] for c in a.selectbox if str(c.key).startswith("c_")]
     shown = " ".join([m.value for m in a.markdown] + [x.value for x in a.text] + [x.value for x in a.caption] + [x.value for x in a.error] + [x.value for x in a.warning])
-    assert not a.exception and ids and not any(i in shown for i in ids) and all(x.value == "(hidden)" for x in a.text) and not any("complaint_id" in d.value.columns for d in a.dataframe)
+    assert not a.exception and ids and not any(i in shown for i in ids) and all(x.value == "(hidden)" or x.value == "\n".join(SAFETY_QUESTION) for x in a.text) and not any("complaint_id" in d.value.columns for d in a.dataframe)
 
 def test_alert_goes_to_the_office_that_handles_danger():
     e = engine.fit(rows()); s = engine.score(e, pd.DataFrame({"text": ["sparking", "bill too high please check"], "section": ["S1", "S1"]}))

@@ -47,6 +47,36 @@ def rule(s: str):
     return "interruption", ""
 
 
+# Ordinary words one letter away from a safety word.
+NOT_NEAR = ("speak", "spare", "stock", "shook", "space", "spoke")
+
+
+def _one_edit(a, b):
+    if a == b: return True
+    if abs(len(a) - len(b)) > 1: return False
+    if len(a) > len(b): a, b = b, a
+    i = next((k for k in range(len(a)) if a[k] != b[k]), len(a))
+    return a[i:] == b[i + 1:] or (len(a) == len(b) and a[i + 1:] == b[i + 1:])
+
+
+def _near(tok, kw):
+    if len(kw) < 5: return tok == kw
+    return tok[:1] == kw[0] and not tok.startswith(NOT_NEAR) and any(_one_edit(tok[:n], kw) for n in (len(kw) - 1, len(kw), len(kw) + 1) if len(tok) >= n)
+
+
+def danger_near(s: str) -> str:
+    """Safety word with one letter wrong. Short words must match exactly, because 'wire' is one letter from 'fire'."""
+    t = s.split()
+    for w in RULES[0][1]:
+        k = w.split()
+        if any(len(x) >= 5 for x in k) and any(all(_near(t[i + j], k[j]) for j in range(len(k))) for i in range(len(t) - len(k) + 1)): return w.strip()
+    return ""
+
+
+# Asked when the words do not settle it. TODO: the Odia line must be checked by a fluent reader before use.
+SAFETY_QUESTION = ("Is there a broken wire, sparks, fire or electric shock? Reply YES or NO.", "ତାର ଛିଣ୍ଡିଛି, ନିଆଁ ଝୁଲ ବାହାରୁଛି କିମ୍ବା କରେଣ୍ଟ ମାରୁଛି କି? ହଁ କିମ୍ବା ନା ଲେଖନ୍ତୁ।")
+
+
 def danger_word(s: str) -> bool:
     return any(w in s for w in RULES[0][1])
 

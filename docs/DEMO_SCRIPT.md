@@ -11,3 +11,7 @@
 | 2:40 | Technical note | Locked test months, leakage tests, data stays on the utility's machines |
 
 Use aggregate results only for anything from real data (Terms 8.8).
+
+## Before you start
+
+Choose Supervisor in the sidebar (or sign in as one). Management view and Time and cost are closed to officers. The Timed trial tab needs 46 tickets from one person before it shows a time.

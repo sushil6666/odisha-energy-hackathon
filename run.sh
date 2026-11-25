@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ./run.sh synth | dbt | p6 [--final] | desk [--learn] | label | predict NAME | service | replay [--final] | p2 [--final] | volume [copies] | test | dashboard | all
+# ./run.sh synth | dbt | p6 [--final] | desk [--learn] | label | predict NAME | service | user NAME ROLE | replay [--final] | p2 [--final] | volume [copies] | test | dashboard | all
 # Real data: run in your own terminal, not an AI session:  OEH_DATA=~/odisha-energy-data ./run.sh dbt
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -20,6 +20,7 @@ case "${1:-}" in
   label) guard; "$PY" -m p6.labels; cd dashboard; "$(dirname "$PY")/streamlit" run label.py 2>> "$OEH_DATA/dashboard_errors.log";;
   replay) shift; guard; "$PY" -m p6.replay "$@";;
   predict) shift; guard; "$PY" -m p6.predict "$@";;
+  user) shift; guard; "$PY" -m common.auth "$@";;
   service) guard; "$PY" -m p6.service;;
   volume) shift; guard; "$PY" -m p2.volume "$@";;
   p6|p2) m=$1; shift; guard; "$PY" -m "$m.run" "$@";;

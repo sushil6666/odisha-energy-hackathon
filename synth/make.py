@@ -55,10 +55,15 @@ def p6(n=6000):
     early=[k for k,r in enumerate(rows) if r["created_at"]<pd.Timestamp("2025-09-01")]
     hand=[dict(complaint_id=truth[k]["complaint_id"],category=truth[k]["true_category"],danger=truth[k]["true_danger"]) for k in R.choice(early,500,replace=False)]
     lim=[dict(category=c,urban_rural=u,hours=float(h)) for c,u,h in [("interruption","urban",6),("interruption","rural",24),("voltage","any",360),("metering","any",168),("billing","any",720),("disconnection","any",4),("new_connection","any",720),("safety","any",1)]]
-    return {"p6_time_limits":lim,"p6_handcheck":hand,"p6_complaints":rows,"p6_routing":trail,"p6_truth":truth}
+    # Outage log: most real bursts, logged a little late, some still open, plus outages nobody complained about.
+    Q=np.random.default_rng(11); b=pd.DataFrame(dict(f=[t["true_fault"] for t in truth],s=[r["section"] for r in rows],t=[r["created_at"] for r in rows])); b=b[b.f.str.startswith("B")].groupby("f").agg(s=("s","first"),t=("t","min"))
+    olog=[dict(section=r.s,start_at=r.t+pd.Timedelta(minutes=int(Q.integers(-10,20))),mins=int(Q.integers(95,240))) for r in b.itertuples() if Q.random()<.85]
+    olog+=[dict(section=Q.choice(secs),start_at=start+pd.Timedelta(minutes=int(Q.integers(365*1440))),mins=int(Q.integers(20,180))) for _ in range(150)]
+    olog=[dict(outage_id=f"OUT{k:04d}",section=x["section"],start_at=x["start_at"],end_at=x["start_at"]+pd.Timedelta(minutes=x["mins"]) if Q.random()>.1 else pd.NaT) for k,x in enumerate(olog)]
+    return {"p6_outage_log":olog,"p6_time_limits":lim,"p6_handcheck":hand,"p6_complaints":rows,"p6_routing":trail,"p6_truth":truth}
 
 
-def p2(m=360,days=120):
+def p2(m=1000,days=120):
     H=np.arange(48)/2
     g=lambda mu,s:np.exp(-((H-mu)**2)/(2*s*s))
     A={"evening_home":.15+.35*g(7,1.2)+1.0*g(20,1.8),"day_shop":.1+1.0*g(13,3.2),"early_pump":.05+1.1*g(5,1.6),"flat_load":np.full(48,.5)}
@@ -84,7 +89,7 @@ def main():
     d=data_dir()
     if d!=SYNTH.resolve(): raise Refused("Generator writes only to the synthetic folder.")
     (d/"raw").mkdir(parents=True,exist_ok=True); (d/"SYNTHETIC").write_text("made-up data\n")
-    for f in ("label_sample.parquet","labels.sqlite","officer_log.sqlite","p2_review.sqlite"): (d/f).unlink(missing_ok=True)
+    for f in ("label_sample.parquet","labels.sqlite","officer_log.sqlite","p2_review.sqlite","timing.sqlite"): (d/f).unlink(missing_ok=True)
     for k,v in {**p6(),**p2()}.items():
         x=pd.DataFrame(v)
         for c in x.select_dtypes("datetime"): x[c]=x[c].astype("datetime64[us]")

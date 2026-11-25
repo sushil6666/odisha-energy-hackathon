@@ -3,7 +3,7 @@ import sys, time, resource, heapq
 import duckdb, numpy as np, pandas as pd
 from common import assumptions as A
 from common.safe import Refused, db_path, report, safe_main
-from p6 import engine
+from p6 import engine, timing
 
 
 def officer_finish(arrive, danger, officers, minutes):
@@ -28,6 +28,11 @@ def ours(arrive, lane, right, recorded, officers, minutes, alert_right=None):
     return t if alert_right is None else np.where((lane == "danger") & alert_right, A.MACHINE_MINUTES, t)
 
 
+def staffing():
+    """Assumed cases, plus one measured with a real person once the timed trial has enough tickets."""
+    t = timing.summary().get("with"); return {**A.OFFICER, **({"measured": (1, t["minutes"])} if t else {})}
+
+
 @safe_main
 def main():
     d = engine.load(); ev = d[d.split == ("test" if "--final" in sys.argv else "valid")].copy()
@@ -38,7 +43,7 @@ def main():
     rec = (ev.right_office_at - ev.created_at).dt.total_seconds().values / 60; arr = (ev.created_at - ev.created_at.min()).dt.total_seconds().values / 60
     al = (s.alert_office == ev.final_office).values; nd = int((s.lane == "danger").sum()); td = int(((s.lane == "danger") & ev.is_danger).sum())
     right = (s.office == ev.final_office).values; rows = []
-    for nm, (o, m) in A.OFFICER.items():
+    for nm, (o, m) in staffing().items():
         u = ours(arr, s.lane.values, right, rec, o, m, al); old = ours(arr, s.lane.values, right, rec, o, m)
         for g, k in {"all": np.ones(len(ev), bool), "danger queue": (s.lane == "danger").values, "danger queue, labelled danger": ((s.lane == "danger") & ev.is_danger).values, "needs a person": (s.lane == "unsure").values, "auto-routed": (s.lane == "auto").values}.items():
             if k.sum() >= 10:
@@ -51,7 +56,7 @@ def main():
         **{f"{x.case}: mean minutes, labelled danger, person first -> at once": f"{x.person_first_mean:.1f} -> {x.ours_mean:.1f}" for x in r.itertuples() if x.complaints_in == "danger queue, labelled danger"}})
     sec = (t2 - t1) / len(ev) * 1000; person = float((s.lane != "auto").mean())
     power = sec / 3600 * A.LAPTOP_WATTS / 1000 * A.RUPEES_PER_UNIT
-    off = {n: 1000 * person * m / 60 * A.WAGE_PER_HOUR for n, (_, m) in A.OFFICER.items()}; sup = A.SUPPORT_PER_YEAR / A.CASES_PER_YEAR * 1000
+    off = {n: 1000 * person * m / 60 * A.WAGE_PER_HOUR for n, (_, m) in staffing().items()}; sup = A.SUPPORT_PER_YEAR / A.CASES_PER_YEAR * 1000
     report("RUN TIME (measured here)", {"train once (s)": f"{t1-t0:.1f}", "score 1,000 complaints (s)": f"{sec:.2f}", "peak memory (MB)": f"{resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024:.0f}",
            "one year of 18.03 lakh cases (hours)": f"{sec*A.CASES_PER_YEAR/1000/3600:.1f}"})
     report("COST PER 1,000 COMPLAINTS (rupees, assumed rates)", {"electricity": f"{power:.3f}", "support and hosting (deck)": f"{sup:.0f}",

@@ -44,3 +44,11 @@ Third-party licences (from package metadata): dbt-core, dbt-duckdb, pyarrow, str
 Officer screen: danger queue, unsure queue, auto-routed spot checks, reasons, override and an append-only log (kept in the data folder). Danger alerts go out at once and a person confirms each; unsure cases wait for a person. No alert leaves the computer in this prototype. `p6_handcheck.parquet` (complaint_id, category, danger) holds your hand-checked labels; it must be a random sample; with 200 or more random rows, checked labels set the automation threshold.
 
 Every assumed rate is in `common/assumptions.py`. The replay assumes an officer only accepts our office, so a wrong one waits the full recorded time.
+
+## Sign-in, outage log and timed trial
+
+- `./run.sh user NAME officer|supervisor` adds an account (type the password in your own terminal). Real data will not open without one.
+- The scoring service needs the header `X-Key`, taken from `service.key` in the data folder.
+- Optional file `raw/p6_outage_log.parquet`: outage_id, section, start_at, end_at (blank if still open).
+- Timed trial tab: measures decision time with and without suggestions. After 20 counted tickets each, `./run.sh replay` adds a "measured" case.
+- `docs/DISCOM_QUESTIONS.md`: what to ask a DISCOM person and which assumption each answer replaces.

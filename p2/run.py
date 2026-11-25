@@ -87,7 +87,7 @@ def main():
     ac = build(p.loc[seg.index].assign(segment=seg.map(lambda i: nm[i])).dropna(subset=["peak_kwh_day"])); c.execute("drop table if exists p2_actions")
     if len(ac): c.register("ac", ac); c.execute("create table p2_actions as select * from ac")
     c.close()
-    report("COSTED ACTIONS, a year, sample meters only (low / expected / high, assumed rates)", {f"{r.segment}: {r.action}": (f"kW {r.kw_low:.2f}/{r.kw_expected:.2f}/{r.kw_high:.2f}; rupees {r.rupees_low:,.0f}/{r.rupees_expected:,.0f}/{r.rupees_high:,.0f}; n={int(r.eligible)}; " if pd.notna(r.rupees_expected) else "") + r.status for r in ac.itertuples()})
+    report("COSTED ACTIONS, a year, sample meters only (low / expected / high, assumed rates)", {f"{r.segment}: {r.action}": (f"kW {r.kw_low:.2f}/{r.kw_expected:.2f}/{r.kw_high:.2f}; rupees {r.rupees_low:,.0f}/{r.rupees_expected:,.0f}/{r.rupees_high:,.0f}; contacted {int(r.contacted)} of {int(r.eligible)} (all: {r.all_expected:,.0f}); " if pd.notna(r.rupees_expected) else "") + r.status + (f"; contact pays only under Rs {r.reach_limit:.0f} each a year" if pd.notna(r.reach_limit) else "") for r in ac.itertuples()})
     report("BREAK-EVEN", {"evening use a consumer needs (kWh), expected": f"{break_even():.0f}"})
     report("RUN TIME (measured here)", {"groups, tests and actions (s)": f"{time.perf_counter()-t0:.1f}", "peak memory (MB)": f"{resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024:.0f}"})
 if __name__ == "__main__": main()

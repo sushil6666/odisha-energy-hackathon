@@ -24,10 +24,10 @@ def test_service_answers_and_never_echoes(e):
         s, a = service.handle(e, LIM, b); assert s in (400, 500) and "SECRET" not in json.dumps(a)
 
 def test_service_over_http_blocks_web_pages(e):
-    h = ThreadingHTTPServer(("127.0.0.1", 0), service.handler(e, LIM)); threading.Thread(target=h.serve_forever, daemon=True).start(); u = f"http://127.0.0.1:{h.server_port}"
+    h = ThreadingHTTPServer(("127.0.0.1", 0), service.handler(e, LIM, 'k')); threading.Thread(target=h.serve_forever, daemon=True).start(); u = f"http://127.0.0.1:{h.server_port}"
     b = json.dumps({"complaints": [{"complaint_id": "1", "complaint_text": "bill too high"}]}).encode()
-    assert json.load(urllib.request.urlopen(urllib.request.Request(u + "/score", b)))["results"][0]["category"] == "billing"
-    for head in ({"Origin": "http://evil.example"}, {"Host": "evil.example"}):
+    assert json.load(urllib.request.urlopen(urllib.request.Request(u + "/score", b, {"X-Key": "k"})))["results"][0]["category"] == "billing"
+    for head in ({}, {"X-Key": "wrong"}, {"X-Key": "k", "Origin": "http://evil.example"}, {"X-Key": "k", "Host": "evil.example"}):
         with pytest.raises(urllib.error.HTTPError): urllib.request.urlopen(urllib.request.Request(u + "/score", b, head))
     h.shutdown()
 
