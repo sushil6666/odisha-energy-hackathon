@@ -42,8 +42,8 @@ for c,x in enumerate(('[Full name, city]','Team lead, builder','Independent')): 
 # 2
 P(2,9,"DISCOMs serving 95 lakh consumers¹ handled 18 lakh outage and billing cases in 2022-23². Electrical accidents killed 80 people, staff included, in FY26³: danger cannot wait.")
 P(2,14,'Mostly sorted by hand (Applicant Guide). TPCODL resolved 33% of bill complaints on time², citing meter delays.')
-P(2,19,"Mixed scripts, noisy labels. DISCOMs cite cyclones and nor'westers¹. TPSODL serves scattered settlements, many tribal¹.")
-P(2,24,"Keyword rules and first routing. Measures: category accuracy, safety recall, false alarms, routing.")
+P(2,19,"Mixed scripts, noisy labels. DISCOMs cite cyclones, nor’westers¹. TPSODL has scattered settlements, large tribal population¹.")
+P(2,24,"Keyword rules and first routing. Measures: category-average accuracy, safety recall, false alarms, routing.")
 src(2,'OERC: ¹tariff order FY26; ²2022-23 standards; ³FY26 reviews')
 # 3
 P(3,9,'Agents and section officers see category, urgency, office and reason. Danger alerts go out at once; repeats merge into one ticket, matched to outage logs.')
@@ -74,8 +74,8 @@ lab(1.52,4.86,1.45,'Overrides improve the AI',ORG)
 # 4
 rm(4,4)
 P(4,9,"A separate safety check favours catching danger. Category, urgency, office and repeats share one flow. Automates only when category and office are both sure.")
-P(4,14,'Latest months stay locked until final testing, after a one-day gap. We also measure personal details removed.')
-P(4,16,'Safety recall; automated accuracy; routing minutes',par=1,size=9); P(4,18,'Keyword rules: measure first',par=1,size=9); P(4,20,'95% floor, 99% target; automated 95%',par=1,size=9)
+P(4,14,'Latest months stay locked, after a one-day gap. We also measure personal details removed.')
+P(4,16,'Safety recall; automated accuracy; routing minutes',par=1,size=9); P(4,18,'Keyword rules, recorded time: measure first',par=1,size=9); P(4,20,'Recall 95% floor, 99% target; automated 95%',par=1,size=9)
 P(4,25,'[2-3 factual lines of experience]')
 t=next(x for x in S[3].shapes if x.has_table).table
 for r,(a,b) in enumerate([('Noisy labels','Hand-check a sample'),('Few danger examples','Rules, model and safety question'),('Weak Odia results','Unsure cases go to people')],1):
@@ -87,9 +87,9 @@ P(5,10,'System cost per 1,000 cases'); P(5,11,'~₹1,330'); P(5,12,'Assumed ₹2
 for i in (10,): sh(5,i).text_frame.paragraphs[0].runs[0].font.color.rgb=ORG
 P(5,15,'~1,040 hours'); P(5,16,'18.03 lakh cases¹ × assumed 60% automated × 3 minutes.',10)
 for i in (7,11,15): sh(5,i).text_frame.paragraphs[0].runs[0].font.color.rgb=NAVY
-P(5,19,'Agents confirm alerts. Section officers correct routing.')
+P(5,19,'Section officers confirm alerts and correct routing.')
 P(5,22,'₹12 lakh/year for TPCODL, ₹24 lakh for four (assumed): support and hosting.')
-P(5,25,'One TPCODL division in shadow mode tracking satisfaction, then all 20, then four DISCOMs.')
+P(5,25,'One TPCODL division in shadow mode, then all 20 tracking satisfaction, then four DISCOMs.')
 P(5,28,'Runs on utility servers. Reasons shown. People can re-route any case.')
 src(5,'¹OERC 2022-23. Low 40% × 2 min; high 70% × 4 min')
 # 6
