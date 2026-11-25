@@ -34,15 +34,15 @@ def notes(n,txt):
 for i in (5,6,10,31): rm(1,i)
 P(1,13,'[Team name]'); P(1,16,'Independent professional')
 P(1,19,'6. Consumer Grievance Intelligence System')
-P(1,22,'A complaint desk assistant for DISCOM officers that spots danger first and routes each complaint correctly within minutes.',9.5)
+P(1,22,'A complaint desk assistant for DISCOM officers that spots danger first and helps route each complaint to the right office within minutes.',9.5)
 P(1,25,'Independent professional'); P(1,28,'')
 t=next(x for x in S[0].shapes if x.has_table).table
 for r in list(t._tbl.tr_lst)[2:]: t._tbl.remove(r)
 for c,x in enumerate(('[Full name, city]','Team lead, builder','Independent')): cell(1,t,1,c,x)
 # 2
 P(2,9,"DISCOMs serving 95 lakh consumers¹ handled 18 lakh outage and billing cases in 2022-23². Electrical accidents killed 80 people in FY26³: danger calls cannot wait.")
-P(2,14,'Mostly hand sorting. TPCODL resolved 33% of bill complaints on time², citing meter-related billing delays.')
-P(2,19,'Odia, English and mixed script; noisy labels; one outage can create hundreds of tickets.')
+P(2,14,'Mostly hand sorting (assumed). TPCODL resolved 33% of bill complaints on time², citing meter-related billing delays.')
+P(2,19,'Odia, English and mixed script; noisy labels; one outage can create many tickets.')
 P(2,24,"Keyword rules and first routing. Measures: category-average accuracy, safety recall, false alarms and routing accuracy.")
 src(2,'OERC: ¹tariff order FY26; ²2022-23 standards; ³FY26 reviews')
 # 3
@@ -73,8 +73,8 @@ line(4.17,4.84,4.17,4.95,col=ORG); line(4.17,4.95,3.04,4.95,col=ORG); line(3.04,
 lab(1.52,4.86,1.45,'Overrides improve the AI',ORG)
 # 4
 rm(4,4)
-P(4,9,"One flow for category, urgency, office and repeats. Automates only when category and office are both sure. A prototype runs on made-up data.")
-P(4,14,'Latest months stay locked until final testing. Repeat complaints never span training and testing.')
+P(4,9,"A separate safety check favours catching danger. Category, urgency, office and repeats share one flow. Automates only when category and office are both sure.")
+P(4,14,'Latest months stay locked until final testing. A one-day gap separates training from testing.')
 P(4,16,'Safety recall; automated accuracy',par=1,size=9); P(4,18,'Keyword rules: measure first',par=1,size=9); P(4,20,'95% floor, 99% target; automated 95%',par=1,size=9)
 P(4,25,'[2-3 factual lines of experience]')
 t=next(x for x in S[3].shapes if x.has_table).table
@@ -87,14 +87,14 @@ P(5,10,'System cost per 1,000 cases'); P(5,11,'~₹1,330'); P(5,12,'Assumed ₹2
 for i in (10,): sh(5,i).text_frame.paragraphs[0].runs[0].font.color.rgb=ORG
 P(5,15,'~1,040 hours'); P(5,16,'18.03 lakh cases¹ × assumed 60% automated × 3 minutes.',10)
 for i in (7,11,15): sh(5,i).text_frame.paragraphs[0].runs[0].font.color.rgb=NAVY
-P(5,19,'Agents confirm danger alerts. Section officers correct routing.')
+P(5,19,'Call agents and section officers, every shift.')
 P(5,22,'₹12 lakh/year for TPCODL, ₹24 lakh for four (assumed): support and hosting.')
-P(5,25,'One TPCODL division in shadow mode, then all 20, then four DISCOMs.')
-P(5,28,'Data stays on approved machines behind sign-in. Reasons shown.')
+P(5,25,'One TPCODL division in shadow mode, all 20, then four DISCOMs.')
+P(5,28,'Approved machines only. Reasons shown. People confirm danger and can re-route any case.')
 src(5,'¹OERC 2022-23. Low 40% × 2 min; high 70% × 4 min')
 # 6
 P(6,105,'DISCOMs, sharing one system: less sorting time and earlier danger alerts. Safety value and delay payments are not counted.')
-P(6,110,'Cost saving. Year 1 TPCODL; year 2 adds TPNODL; year 3 adds the rest. New areas start at half benefit.')
+P(6,110,'Saves staff time, not cash. Year 1 TPCODL; year 2 adds TPNODL; year 3 adds the rest. New areas start at half benefit.')
 P(6,115,'One division, four months: intake, triage, routing, officer screen. ₹8 lakh (assumed): ₹6 lakh development, ₹2 lakh labelling and hosting.',10.5)
 cost=[8,12,16,24]; sav=[0,8,25,44]; net=[b-a for a,b in zip(cost,sav)]
 def f(v): return '₹0' if v==0 else '₹%d lakh'%v if v>0 else '−₹%d lakh'%-v
@@ -110,7 +110,7 @@ for _ in range(99):
     else: hi=m
 print('net',net,'roi',roi,'irr',lo,'payback',24+12*3/20,'BE',sum(cost)/sum(sav))
 P(6,126,f'{round(roi*100)}% over 3 years',par=1); P(6,128,f'About {round(lo*100)}%, MVP as year 0',par=1); P(6,130,'About 26 months after go-live',par=1)
-src(6,'All costs assumed. Low case does not repay; high case ROI about 100%. Break-even 78%.')
+src(6,'All costs assumed. Low case ROI −43%; high case about 100%. Break-even 78%.')
 for i in (126,128,130): pass
 # notes: workings, not instructions
 for n,ids,z in ((2,(9,14,19,24),13.5),(4,(9,),11.5),(5,(19,22,25,28),12.5),(6,(105,110),11.5)):
@@ -123,7 +123,7 @@ notes(2,'Sources and workings.\n95 lakh consumers: OERC tariff order FY 2025-26.
 notes(3,'Stage 1 uses no challenge data. Stage 2 uses only the masked data supplied.')
 notes(4,'No results are claimed. The prototype has run on made-up data only. Danger alerts are never merged or automated. The 95-99% range was given by the organisers as industry standard in an e-mail reply; no exact pass mark was given.')
 notes(5,'Cases 2022-23 (OERC, as reported on affidavit, carry-overs included): TPCODL 5,35,781; TPNODL 5,87,522; TPWODL 4,16,155; TPSODL 2,63,789; total 18,03,247. We assume each case needs sorting once.\nExpected: 60% x 3 min = 54,097 hours = 1,040 a week = Rs 54 lakh at Rs 100. Low: 40% x 2 min = 24,043 hours = Rs 24 lakh. High: 70% x 4 min = 84,152 hours = Rs 84 lakh.\nCost per 1,000: Rs 24 lakh / 18.03 lakh = Rs 1,331.\nDelay payments under the draft OERC Standards of Performance Regulations (August 2025) are left out: no final version was found and TPCODL links bill delays to meters.\nAutomation, minutes, wage and costs are assumptions to test in a pilot.')
-notes(6,f'All costs are assumptions. Yearly staff-time saving at expected case, Rs lakh: TPCODL 16.1, TPNODL 17.6, TPWODL 12.5, TPSODL 7.9. Year 1 = half TPCODL; year 2 = TPCODL + half TPNODL; year 3 = both + half of the other two. Full Rs 54 lakh comes in year 4. Cost = Rs 12 lakh + Rs 4 lakh per added DISCOM. Net {net}. ROI = {sum(net)}/{sum(cost)}. IRR: MVP as year 0. Payback = 24 months + 3/20 of year 3. Low case scales savings by 24/54, high by 84/54.')
+notes(6,f'All costs are assumptions. Yearly staff-time saving at expected case, Rs lakh: TPCODL 16.1, TPNODL 17.6, TPWODL 12.5, TPSODL 7.9. Year 1 = half TPCODL; year 2 = TPCODL + half TPNODL; year 3 = both + half of the other two. Full Rs 54 lakh comes in year 4. Cost = Rs 12 lakh + Rs 4 lakh per added DISCOM. Net {net}. ROI = {sum(net)}/{sum(cost)}. IRR: MVP as year 0. Payback = 24 months + 3/20 of year 3. Low case ROI -43%, high case 100%. Low case scales savings by 24/54, high by 84/54.')
 for _s in S[:6]:
     for _e in _s._element.iter(qn('p:cNvPr')):
         if re.match('Prompt|Word budget',_e.get('name','')): _e.set('name','Answer text %s'%_e.get('id'))
