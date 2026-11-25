@@ -83,7 +83,7 @@ for r,(a,b) in enumerate([('Noisy labels','Hand-check a sample'),('Few danger ex
 # 5
 P(5,7,'₹54 lakh')
 P(5,8,'All four DISCOMs, staff time at assumed ₹100/hour. Low ₹24 lakh, high ₹84 lakh.',10)
-P(5,10,'Cost per 1,000 cases'); P(5,11,'~₹1,330'); P(5,12,'Assumed ₹24 lakh yearly cost ÷ 18.03 lakh cases¹.',10)
+P(5,10,'System cost per 1,000 cases'); P(5,11,'~₹1,330'); P(5,12,'Assumed ₹24 lakh yearly cost ÷ 18.03 lakh cases¹.',10)
 for i in (10,): sh(5,i).text_frame.paragraphs[0].runs[0].font.color.rgb=ORG
 P(5,15,'~1,040 hours'); P(5,16,'18.03 lakh cases¹ × assumed 60% automated × 3 minutes.',10)
 for i in (7,11,15): sh(5,i).text_frame.paragraphs[0].runs[0].font.color.rgb=NAVY

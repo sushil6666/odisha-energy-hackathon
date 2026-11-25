@@ -1,9 +1,10 @@
 """P2 baseline and segments. Segments are learned on train months without the locked feeder."""
-import sys
+import sys, time, resource
 import duckdb, numpy as np, pandas as pd
 from sklearn.cluster import KMeans
 from sklearn.metrics import adjusted_rand_score
 from sklearn.ensemble import HistGradientBoostingClassifier
+from p2.actions import break_even, build
 from common.safe import Refused, db_path, group_score, raw, report, safe_main
 
 
@@ -11,13 +12,14 @@ def load():
     with duckdb.connect(db_path(), read_only=True) as c:
         s = c.sql("select meter_id, split, hr, share from p2_shape").df()
         p = c.sql("select * from p2_profile").df().set_index("meter_id").sort_index()
-        pk = c.sql("select p.meter_id, p.feeder_id, h.kwh from p2_feeder_peak f join p2_profile p using (feeder_id) "
-                   "join p2_hourly h on h.meter_id=p.meter_id and h.hour_at=f.peak_at").df()
+        pk = c.sql("select p.meter_id, p.feeder_id, avg(h.kwh) as kwh from p2_feeder_peak f join p2_profile p using (feeder_id) "
+                   "join p2_hourly h on h.meter_id=p.meter_id and h.hour_at=f.peak_at group by 1, 2").df()
+        pe = c.sql("select * from p2_peak_energy").df().set_index("meter_id")
         # Billing features come from train months only.
         b = c.sql(f"select meter_id, avg(billed_kwh) as kwh, coalesce(stddev(billed_kwh),0) as sd from read_parquet('{raw('p2_billing')}') b "
                   "join p2_split s on strftime(s.month,'%Y-%m')=b.bill_month and s.split='train' group by 1").df().set_index("meter_id")
     f = lambda k: s[s.split == k].pivot(index="meter_id", columns="hr", values="share").dropna()
-    return f("train"), f("test"), p, pk, b
+    return f("train"), f("test"), p.join(pe), pk, b
 
 
 def choose_k(X, ks=range(3, 8), runs=6, floor=.9):
@@ -40,7 +42,7 @@ def names(C):
 
 @safe_main
 def main():
-    A, B, p, pk, bill = load(); hold = p.is_holdout
+    t0 = time.perf_counter(); A, B, p, pk, bill = load(); hold = p.is_holdout
     tr = A[~hold.reindex(A.index).values]
     if len(tr) < 50: raise Refused("Too few smart meters with complete days.")
     k, st = choose_k(tr.values); km = KMeans(k, n_init=20, random_state=0).fit(tr.values); nm = names(km.cluster_centers_)
@@ -58,7 +60,7 @@ def main():
         e = err(hb); report("FINAL: LOCKED FEEDER", {"n": len(hb), "tariff baseline": f"{e[0]:.3f}", "our groups": f"{e[1]:.3f}"})
     seg = pd.Series(km.predict(tr.values), index=tr.index); q = pk[pk.meter_id.isin(seg.index)].copy(); q["seg"] = q.meter_id.map(seg)
     z = q.groupby("seg").kwh.agg(["sum", "size"]); z["share"] = z["sum"] / z["sum"].sum()
-    report("WHO DRIVES FEEDER PEAK (locked feeder excluded)", {nm[i]: f"{r['sum']:.1f} kW, {r['share']:.0%} (n={int(r['size'])})" if r["size"] >= 10 else "hidden (n<10)" for i, r in z.iterrows()})
+    report("WHO DRIVES FEEDER PEAK (ten highest days; locked feeder excluded)", {nm[i]: f"{r['sum']:.1f} kW, {r['share']:.0%} (n={int(r['size'])})" if r["size"] >= 10 else "hidden (n<10)" for i, r in z.iterrows()})
     X = p[["sanctioned_load_kw", "consumer_category", "urban_rural"] if "urban_rural" in p else ["sanctioned_load_kw", "consumer_category"]].join(bill)
     X = pd.get_dummies(X).astype(float); i = np.array(seg.index); r = np.random.default_rng(1).permutation(len(i)); cut = int(.75 * len(i)); a, v = i[r[:cut]], i[r[cut:]]
     g = HistGradientBoostingClassifier(max_depth=3, random_state=0).fit(X.loc[a], seg[a]); P = g.predict_proba(X.loc[v]); ok = g.classes_[P.argmax(1)] == seg[v].values
@@ -67,5 +69,11 @@ def main():
     report("BILLING-ONLY CONSUMERS (tested on hidden smart meters)", {"tariff baseline": group_score(bs.mean(), len(v)), "classifier": group_score(ok.mean(), len(v)),
         "classifier when confident (0.8+)": group_score(ok[hi].mean() if hi.any() else 0, int(hi.sum()))})
     con_rows = [dict(segment=nm[i], hr=h, share=float(km.cluster_centers_[i][h]), meters=int((seg == i).sum()), peak_kw=float(z["sum"].get(i, 0))) for i in range(k) for h in range(24) if (seg == i).sum() >= 10]
-    out = pd.DataFrame(con_rows); c = duckdb.connect(db_path()); c.register("out", out); c.execute("create or replace table p2_segments as select * from out"); c.close()
+    out = pd.DataFrame(con_rows); c = duckdb.connect(db_path()); c.register("out", out); c.execute("create or replace table p2_segments as select * from out")
+    ac = build(p.loc[seg.index].assign(segment=seg.map(lambda i: nm[i])).dropna(subset=["peak_kwh_day"])); c.execute("drop table if exists p2_actions")
+    if len(ac): c.register("ac", ac); c.execute("create table p2_actions as select * from ac")
+    c.close()
+    report("COSTED ACTIONS, a year, sample meters only (low / expected / high, assumed rates)", {f"{r.segment}: {r.action}": (f"kW {r.kw_low:.2f}/{r.kw_expected:.2f}/{r.kw_high:.2f}; rupees {r.rupees_low:,.0f}/{r.rupees_expected:,.0f}/{r.rupees_high:,.0f}; n={int(r.eligible)}; " if pd.notna(r.rupees_expected) else "") + r.status for r in ac.itertuples()})
+    report("BREAK-EVEN", {"evening use a consumer needs (kWh), expected": f"{break_even():.0f}"})
+    report("RUN TIME (measured here)", {"groups, tests and actions (s)": f"{time.perf_counter()-t0:.1f}", "peak memory (MB)": f"{resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024:.0f}"})
 if __name__ == "__main__": main()

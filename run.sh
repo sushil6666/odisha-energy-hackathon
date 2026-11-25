@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ./run.sh synth | dbt | p6 [--final] | desk [--learn] | p2 [--final] | test | dashboard | all
+# ./run.sh synth | dbt | p6 [--final] | desk [--learn] | replay [--final] | p2 [--final] | volume [copies] | test | dashboard | all
 # Real data: run in your own terminal, not an AI session:  OEH_DATA=~/odisha-energy-data ./run.sh dbt
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -17,9 +17,11 @@ dbt_build() {
 case "${1:-}" in
   synth) "$PY" -m synth.make;; dbt) shift; dbt_build "$@";;
   desk) shift; guard; "$PY" -m p6.desk "$@";;
+  replay) shift; guard; "$PY" -m p6.replay "$@";;
+  volume) shift; guard; "$PY" -m p2.volume "$@";;
   p6|p2) m=$1; shift; guard; "$PY" -m "$m.run" "$@";;
   test) OEH_DATA="$HOME/odisha-energy-synthetic" "$PY" -m pytest -q tests;;
-  dashboard) guard; cd dashboard; "$(dirname "$PY")/streamlit" run app.py;;
-  all) "$0" synth; "$0" dbt; "$0" p6; "$0" desk; "$0" p2; "$0" test;;
+  dashboard) guard; cd dashboard; "$(dirname "$PY")/streamlit" run app.py 2>> "$OEH_DATA/dashboard_errors.log";;
+  all) "$0" synth; "$0" dbt; "$0" p6; "$0" desk; "$0" replay; "$0" p2; "$0" test;;
   *) grep '^# ' "$0";;
 esac

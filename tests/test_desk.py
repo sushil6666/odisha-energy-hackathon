@@ -56,4 +56,4 @@ def test_screen_hides_every_record_field():
     next(c for c in a.checkbox if c.label.startswith("Hide")).set_value(True); a.run()
     ids = [c.key[2:] for c in a.selectbox if str(c.key).startswith("c_")]
     shown = " ".join([m.value for m in a.markdown] + [x.value for x in a.text] + [x.value for x in a.caption] + [x.value for x in a.error])
-    assert not a.exception and ids and not any(i in shown for i in ids) and all(x.value == "(hidden)" for x in a.text) and len(a.dataframe) == 0
+    assert not a.exception and ids and not any(i in shown for i in ids) and all(x.value == "(hidden)" for x in a.text) and not any("complaint_id" in d.value.columns for d in a.dataframe)

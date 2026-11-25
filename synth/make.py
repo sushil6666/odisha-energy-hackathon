@@ -63,11 +63,11 @@ def p2(m=360,days=120):
     A={"evening_home":.15+.35*g(7,1.2)+1.0*g(20,1.8),"day_shop":.1+1.0*g(13,3.2),"early_pump":.05+1.1*g(5,1.6),"flat_load":np.full(48,.5)}
     names=list(A); D=pd.date_range("2025-03-01",periods=days); rd=[]; pf=[]; bl=[]; tr=[]
     for i in range(m):
-        a=R.choice(names,p=[.5,.22,.13,.15]); size=float(R.lognormal(0,.4)); smart=R.random()<.7
+        a=R.choice(names,p=[.5,.22,.13,.15]); size=float(R.lognormal(0,.4))*(4 if a in("day_shop","flat_load") and R.random()<.6 else 1); smart=R.random()<.7
         cat={"evening_home":"domestic","day_shop":"commercial","early_pump":"irrigation","flat_load":"commercial"}[a]
         if R.random()<.15: cat="domestic"
         fid=f"FD{R.integers(1,6)}"; mid=f"M{i:04d}"
-        pf.append(dict(meter_id=mid,consumer_category=cat,sanctioned_load_kw=round(size*3,1),tod_applicable=size*3>10,transformer_id=f"{fid}_T{R.integers(3)}",feeder_id=fid,division_id="D1",has_smart_meter=smart)); tr.append(dict(meter_id=mid,true_segment=a))
+        pf.append(dict(meter_id=mid,consumer_category=cat,sanctioned_load_kw=round(size*3,1),tod_applicable=size*3>10 and cat!="irrigation",transformer_id=f"{fid}_T{R.integers(3)}",feeder_id=fid,division_id="D1",has_smart_meter=smart)); tr.append(dict(meter_id=mid,true_segment=a))
         base=np.array([A[a]*size*(1+.15*(a=="evening_home")*(d.month>=5))*(1.1 if d.day_of_week>4 and a=="evening_home" else 1) for d in D])
         k=np.clip(base*R.lognormal(0,.25,base.shape),0,None)*.5
         mon=pd.Series(k.sum(1),index=D).groupby(D.to_period("M")).sum()
