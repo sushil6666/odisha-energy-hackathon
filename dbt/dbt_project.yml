@@ -1,0 +1,14 @@
+name: oeh
+version: "1.0.0"
+profile: oeh
+model-paths: [models]
+test-paths: [tests]
+macro-paths: [macros]
+flags:
+  send_anonymous_usage_stats: false
+vars:
+  holdout_feeder: FD5      # P2 feeder locked until final testing
+  p6_test_months: 2
+  p6_valid_months: 1
+models:
+  oeh: {+materialized: table}

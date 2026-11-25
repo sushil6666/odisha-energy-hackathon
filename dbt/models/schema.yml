@@ -1,0 +1,12 @@
+version: 2
+models:
+  - name: p6_complaints
+    columns: [{name: complaint_id, data_tests: [unique, not_null]}, {name: created_at, data_tests: [not_null]}]
+  - name: p6_targets
+    columns: [{name: complaint_id, data_tests: [unique, not_null]}, {name: final_office, data_tests: [not_null]}]
+  - name: p6_split
+    columns: [{name: split, data_tests: [{accepted_values: {arguments: {values: [train, embargo, valid, test]}}}]}]
+  - name: p2_profile
+    columns: [{name: meter_id, data_tests: [unique, not_null]}, {name: feeder_id, data_tests: [not_null]}]
+  - name: p2_shape
+    columns: [{name: meter_id, data_tests: [not_null, {relationships: {arguments: {to: "ref('p2_profile')", field: meter_id}}}]}]

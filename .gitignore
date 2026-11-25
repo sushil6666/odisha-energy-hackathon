@@ -1,9 +1,25 @@
 # Allowlist: everything is ignored unless named here.
 # Challenge data must never enter this repository or its history (Terms 8.5).
 *
+!*/
 !.gitignore
 !README.md
+!requirements.txt
+!run.sh
 !build_stage1.py
-!TeamName_Stage1_P6.pptx
 !build_stage1_p2.py
+!TeamName_Stage1_P6.pptx
 !TeamName_Stage1_P2.pptx
+!common/*.py
+!p6/*.py
+!p2/*.py
+!synth/*.py
+!tests/*.py
+!dashboard/app.py
+!dashboard/.streamlit/config.toml
+!dbt/dbt_project.yml
+!dbt/profiles.yml
+!dbt/macros/*.sql
+!dbt/models/schema.yml
+!dbt/models/*/*.sql
+!dbt/tests/*.sql

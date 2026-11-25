@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# ./run.sh synth | dbt | p6 [--final] | p2 [--final] | test | dashboard | all
+# Real data: run in your own terminal, not an AI session:  OEH_DATA=~/odisha-energy-data ./run.sh dbt
+set -euo pipefail
+cd "$(dirname "$0")"
+export OEH_DATA="${OEH_DATA:-$HOME/odisha-energy-synthetic}" DBT_SEND_ANONYMOUS_USAGE_STATS=false DO_NOT_TRACK=1 PYTHONPATH="$PWD"
+PY="${OEH_PY:-$HOME/venvs/oeh/bin/python}"
+guard() { "$PY" -c "from common.safe import safe_main,data_dir
+safe_main(data_dir)()"; mkdir -p "$OEH_DATA/tmp"; }
+dbt_build() {
+  guard
+  # Full dbt output can hold data values, so it goes to a private log; only counts are shown.
+  if (cd dbt && "$(dirname "$PY")/dbt" --no-use-colors build --project-dir . --profiles-dir . --target-path "$OEH_DATA/dbt_target" --log-path "$OEH_DATA/dbt_logs" "$@" > "$OEH_DATA/dbt_last.txt" 2>&1); then r=passed; else r=FAILED; fi
+  echo "dbt $r: $(grep -oE 'PASS=[0-9]+ WARN=[0-9]+ ERROR=[0-9]+ SKIP=[0-9]+' "$OEH_DATA/dbt_last.txt" | tail -1)"
+  [ $r = passed ] || { grep -oE '(ERROR creating|FAIL [0-9]+|ERROR) [^.]*(model|test)? ?[A-Za-z0-9_.]+' "$OEH_DATA/dbt_last.txt" | grep -oE '(p2|p6)_[a-z0-9_]+' | sort -u | sed 's/^/  check: /'; return 1; }
+}
+case "${1:-}" in
+  synth) "$PY" -m synth.make;; dbt) shift; dbt_build "$@";;
+  p6|p2) m=$1; shift; guard; "$PY" -m "$m.run" "$@";;
+  test) OEH_DATA="$HOME/odisha-energy-synthetic" "$PY" -m pytest -q tests;;
+  dashboard) guard; cd dashboard; "$(dirname "$PY")/streamlit" run app.py;;
+  all) "$0" synth; "$0" dbt; "$0" p6; "$0" p2; "$0" test;;
+  *) grep '^# ' "$0";;
+esac

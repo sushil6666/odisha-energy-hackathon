@@ -1,0 +1,71 @@
+"""P2 baseline and segments. Segments are learned on train months without the locked feeder."""
+import sys
+import duckdb, numpy as np, pandas as pd
+from sklearn.cluster import KMeans
+from sklearn.metrics import adjusted_rand_score
+from sklearn.ensemble import HistGradientBoostingClassifier
+from common.safe import Refused, db_path, group_score, raw, report, safe_main
+
+
+def load():
+    with duckdb.connect(db_path(), read_only=True) as c:
+        s = c.sql("select meter_id, split, hr, share from p2_shape").df()
+        p = c.sql("select * from p2_profile").df().set_index("meter_id").sort_index()
+        pk = c.sql("select p.meter_id, p.feeder_id, h.kwh from p2_feeder_peak f join p2_profile p using (feeder_id) "
+                   "join p2_hourly h on h.meter_id=p.meter_id and h.hour_at=f.peak_at").df()
+        # Billing features come from train months only.
+        b = c.sql(f"select meter_id, avg(billed_kwh) as kwh, coalesce(stddev(billed_kwh),0) as sd from read_parquet('{raw('p2_billing')}') b "
+                  "join p2_split s on strftime(s.month,'%Y-%m')=b.bill_month and s.split='train' group by 1").df().set_index("meter_id")
+    f = lambda k: s[s.split == k].pivot(index="meter_id", columns="hr", values="share").dropna()
+    return f("train"), f("test"), p, pk, b
+
+
+def choose_k(X, ks=range(3, 8), runs=6, floor=.9):
+    """Most groups that stay stable when the model is refitted on random halves."""
+    r = np.random.default_rng(0); out = {}
+    for k in ks:
+        L = [KMeans(k, n_init=10, random_state=i).fit(X[r.choice(len(X), max(k, int(len(X) * .6)), False)]).predict(X) for i in range(runs)]
+        out[k] = float(np.mean([adjusted_rand_score(L[i], L[j]) for i in range(runs) for j in range(i)]))
+    good = [k for k in out if out[k] >= floor]
+    return (max(good) if good else max(out, key=out.get)), out
+
+
+def names(C):
+    n = []
+    for c in C:
+        h = int(np.argmax(c)); pr = c.max() / c.mean()
+        n.append("Steady load" if pr < 1.4 else f"{'Night' if h<4 else 'Early morning' if h<8 else 'Daytime' if h<17 else 'Evening peak'} users ({h:02d}:00)")
+    return [x if n.count(x) == 1 else f"{x} #{n[:i].count(x)+1}" for i, x in enumerate(n)]
+
+
+@safe_main
+def main():
+    A, B, p, pk, bill = load(); hold = p.is_holdout
+    tr = A[~hold.reindex(A.index).values]
+    if len(tr) < 50: raise Refused("Too few smart meters with complete days.")
+    k, st = choose_k(tr.values); km = KMeans(k, n_init=20, random_state=0).fit(tr.values); nm = names(km.cluster_centers_)
+    report("GROUPS", {"meters used": len(tr), "stability by k": {a: round(b, 2) for a, b in st.items()}, "chosen k": k})
+    both = tr.index.intersection(B.index); s1, s2 = km.predict(tr.loc[both].values), km.predict(B.loc[both].values)
+    cat1 = tr.groupby(p.consumer_category.reindex(tr.index).values).mean(); overall = tr.mean()
+    def err(ix):  # predict unseen-month shape from train-month information
+        pc = np.array([cat1.loc[c] if c in cat1.index else overall for c in p.consumer_category.reindex(ix)])
+        ps = km.cluster_centers_[km.predict(A.loc[ix].values)]; y = B.loc[ix].values
+        return np.abs(y - pc).sum(1).mean() / 2, np.abs(y - ps).sum(1).mean() / 2
+    e = err(both); report("UNSEEN MONTH", {"same group as before": group_score((s1 == s2).mean(), len(both)),
+        "share of daily energy misplaced: tariff baseline": f"{e[0]:.3f}", "share of daily energy misplaced: our groups": f"{e[1]:.3f}"})
+    hb = A.index[hold.reindex(A.index).values].intersection(B.index)
+    if "--final" in sys.argv and len(hb) >= 10:
+        e = err(hb); report("FINAL: LOCKED FEEDER", {"n": len(hb), "tariff baseline": f"{e[0]:.3f}", "our groups": f"{e[1]:.3f}"})
+    seg = pd.Series(km.predict(tr.values), index=tr.index); q = pk[pk.meter_id.isin(seg.index)].copy(); q["seg"] = q.meter_id.map(seg)
+    z = q.groupby("seg").kwh.agg(["sum", "size"]); z["share"] = z["sum"] / z["sum"].sum()
+    report("WHO DRIVES FEEDER PEAK (locked feeder excluded)", {nm[i]: f"{r['sum']:.1f} kW, {r['share']:.0%} (n={int(r['size'])})" if r["size"] >= 10 else "hidden (n<10)" for i, r in z.iterrows()})
+    X = p[["sanctioned_load_kw", "consumer_category", "urban_rural"] if "urban_rural" in p else ["sanctioned_load_kw", "consumer_category"]].join(bill)
+    X = pd.get_dummies(X).astype(float); i = np.array(seg.index); r = np.random.default_rng(1).permutation(len(i)); cut = int(.75 * len(i)); a, v = i[r[:cut]], i[r[cut:]]
+    g = HistGradientBoostingClassifier(max_depth=3, random_state=0).fit(X.loc[a], seg[a]); P = g.predict_proba(X.loc[v]); ok = g.classes_[P.argmax(1)] == seg[v].values
+    maj = seg[a].groupby(p.consumer_category.reindex(a).values).agg(lambda s: s.value_counts().index[0])
+    bs = np.array([maj.get(c, seg[a].mode()[0]) for c in p.consumer_category.reindex(v)]) == seg[v].values; hi = P.max(1) >= .8
+    report("BILLING-ONLY CONSUMERS (tested on hidden smart meters)", {"tariff baseline": group_score(bs.mean(), len(v)), "classifier": group_score(ok.mean(), len(v)),
+        "classifier when confident (0.8+)": group_score(ok[hi].mean() if hi.any() else 0, int(hi.sum()))})
+    con_rows = [dict(segment=nm[i], hr=h, share=float(km.cluster_centers_[i][h]), meters=int((seg == i).sum()), peak_kw=float(z["sum"].get(i, 0))) for i in range(k) for h in range(24) if (seg == i).sum() >= 10]
+    out = pd.DataFrame(con_rows); c = duckdb.connect(db_path()); c.register("out", out); c.execute("create or replace table p2_segments as select * from out"); c.close()
+if __name__ == "__main__": main()

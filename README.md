@@ -7,6 +7,28 @@ Consumer Grievance Intelligence System (6) and Smart Meter Data Analytics (2). S
 - `TeamName_Stage1_P6.pptx`, `TeamName_Stage1_P2.pptx`: Stage 1 deck drafts
 - `build_stage1.py`, `build_stage1_p2.py`: rebuild the P6 and P2 decks from the official template, which is kept locally in `official/` (needs `python-pptx`): `python build_stage1.py out.pptx`
 
-AI tools: Claude Code was used to draft the deck and write the build script. No challenge data was given to it.
+AI tools: Claude Code was used to draft the decks and write the code. No challenge data was given to it.
 
 Deadlines (IST): Stage 1, 15 Dec 2026 23:59. Stage 2, 3 Jan 2027 23:59.
+
+## Run it
+
+```bash
+python3 -m venv ~/venvs/oeh && ~/venvs/oeh/bin/pip install -r requirements.txt
+./run.sh all          # made-up data, dbt, both baselines, tests
+./run.sh dashboard    # opens on this computer only
+```
+
+Made-up data goes to `~/odisha-energy-synthetic`. Scores on it are **not results**; they only show the code works.
+
+Real data: put Parquet files in `~/odisha-energy-data/raw/` and run `OEH_DATA=~/odisha-energy-data ./run.sh dbt` in an ordinary terminal. AI sessions are refused. Full logs stay in the data folder. `--final` opens the locked test months or feeder: use it once.
+
+| Folder | What |
+|---|---|
+| `dbt/` | cleaning, time split, leakage tests (DuckDB) |
+| `p6/` | keyword baseline, TF-IDF model, danger recall, safe automation, routing, repeats |
+| `p2/` | tariff baseline, load-shape groups, peak drivers, billing-only classifier |
+| `common/`, `tests/` | safety guards, metrics, tests |
+| `dashboard/` | Streamlit, read-only, summaries only |
+
+Third-party licences (from package metadata): dbt-core, dbt-duckdb, pyarrow, streamlit: Apache-2.0. duckdb, plotly, pytest: MIT. pandas, scikit-learn: BSD-3-Clause. numpy: BSD-3-Clause and others.

@@ -1,0 +1,8 @@
+oeh:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('OEH_DATA') }}/oeh.duckdb"
+      threads: 4
+      settings: {memory_limit: 8GB, temp_directory: "{{ env_var('OEH_DATA') }}/tmp"}
