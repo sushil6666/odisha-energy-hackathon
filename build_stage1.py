@@ -32,13 +32,13 @@ def notes(n,txt):
     S[n-1].notes_slide.notes_text_frame.text=txt
 # 1
 for i in (5,6,10,31): rm(1,i)
-P(1,13,'[Team name]'); P(1,16,'Independent professional')
+P(1,13,'GridSathi'); P(1,16,'Independent professional')
 P(1,19,'6. Consumer Grievance Intelligence System')
 P(1,22,'A complaint desk assistant for DISCOM officers that spots danger first and helps route each complaint to the right office within minutes.',9.5)
 P(1,25,'Independent professional'); P(1,28,'')
 t=next(x for x in S[0].shapes if x.has_table).table
 for r in list(t._tbl.tr_lst)[2:]: t._tbl.remove(r)
-for c,x in enumerate(('[Full name, city]','Team lead, builder','Independent')): cell(1,t,1,c,x)
+for c,x in enumerate(('Sushil Behera, Dhenkanal','Team lead, builder','Independent')): cell(1,t,1,c,x)
 # 2
 P(2,9,"DISCOMs serving 95 lakh consumers¹ handled 18 lakh outage and billing cases in 2022-23². Electrical accidents killed 80 people, staff included, in FY26³: danger cannot wait.")
 P(2,14,'Mostly sorted by hand (Applicant Guide). TPCODL resolved 33% of bill complaints on time², citing meter delays.')
@@ -76,7 +76,7 @@ rm(4,4)
 P(4,9,"A separate safety check favours catching danger. Category, urgency, office and repeats share one flow. Automates only when category and office are both sure.")
 P(4,14,'Latest months stay locked, after a one-day gap. We also measure personal details removed.')
 P(4,16,'Safety recall; automated accuracy; routing minutes',par=1,size=9); P(4,18,'Keyword rules, recorded time: measure first',par=1,size=9); P(4,20,'Recall 95% floor, 99% target; automated 95%',par=1,size=9)
-P(4,25,'[2-3 factual lines of experience]')
+P(4,25,'Data platform architect, 14+ years: Snowflake, dbt, AWS. Fluent Odia.')
 t=next(x for x in S[3].shapes if x.has_table).table
 for r,(a,b) in enumerate([('Noisy labels','Hand-check a sample'),('Few danger examples','Rules, model and safety question'),('Weak Odia results','Unsure cases go to people')],1):
     cell(4,t,r,0,a); cell(4,t,r,1,b)

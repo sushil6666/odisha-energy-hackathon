@@ -32,13 +32,13 @@ def notes(n,txt):
     S[n-1].notes_slide.notes_text_frame.text=txt
 
 for i in (5,6,10,31): rm(1,i)
-P(1,13,'[Team name]'); P(1,16,'Independent professional')
+P(1,13,'GridSathi'); P(1,16,'Independent professional')
 P(1,19,'2. Smart Meter Data Analytics for Consumer Insights')
 P(1,22,'A dashboard for DISCOM officers that shows who drives the evening peak and which action could cut it, starting with HT consumers.',9.5)
 P(1,25,'Independent professional'); P(1,28,'')
 t=next(x for x in S[0].shapes if x.has_table).table
 for r in list(t._tbl.tr_lst)[2:]: t._tbl.remove(r)
-for c,x in enumerate(('[Full name, city]','Team lead, builder','Independent')): cell(1,t,1,c,x)
+for c,x in enumerate(('Sushil Behera, Dhenkanal','Team lead, builder','Independent')): cell(1,t,1,c,x)
 # 2
 P(2,9,'Odisha has a solar-hour surplus and peak deficit¹. TPCODL has 7.93 lakh smart meters²: 3.8 crore readings daily if half-hourly.')
 P(2,14,'Most readings are stored, not used (Applicant Guide). Time-of-day rates (±10%) cover smart-metered consumers above 10 kW³. DISCOMs report gradual load shift since 2024³.')
@@ -75,7 +75,7 @@ rm(4,4)
 P(4,9,'Links each group to its kW at peak and a rupee action. Flags possible faulty meters. Covers billing-only consumers with uncertainty.')
 P(4,14,'Latest months and one feeder stay locked until final testing. Meters never cross that feeder split.')
 P(4,16,'Wrong-hour energy; utility agrees with groups',par=1,size=9); P(4,18,'Tariff-category average: measure first',par=1,size=9); P(4,20,'Half the error; 90% agreement',par=1,size=9)
-P(4,25,'[2-3 factual lines of experience]')
+P(4,25,'Data platform architect, 14+ years: Snowflake, dbt, AWS, ELT pipelines. Reads, writes and speaks Odia.')
 t=next(x for x in S[3].shapes if x.has_table).table
 for r,(a,b) in enumerate([('Missing readings','Flag gaps; test with gaps added'),('Unstable groups','Fewer groups; show confidence'),('Shift happens anyway','Compare with random waiting group')],1):
     cell(4,t,r,0,a); cell(4,t,r,1,b)

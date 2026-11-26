@@ -4,7 +4,7 @@ Consumer Grievance Intelligence System (6) and Smart Meter Data Analytics (2). S
 
 **Code only. No challenge data here.** Never commit the data, extracts, samples, trained models, error output or notebook output. Keep the data outside this folder. `.gitignore` blocks every file that is not named in it.
 
-- `TeamName_Stage1_P6.pptx`, `TeamName_Stage1_P2.pptx`: Stage 1 deck drafts
+- `GridSathi_Stage1_P6.pptx`, `GridSathi_Stage1_P2.pptx`: Stage 1 deck drafts
 - `build_stage1.py`, `build_stage1_p2.py`: rebuild the P6 and P2 decks from the official template, which is kept locally in `official/` (needs `python-pptx`): `python build_stage1.py out.pptx`
 
 AI tools: Claude Code was used to draft the decks and write the code. No challenge data was given to it.

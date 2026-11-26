@@ -9,8 +9,8 @@
 !docs/*.md
 !build_stage1.py
 !build_stage1_p2.py
-!TeamName_Stage1_P6.pptx
-!TeamName_Stage1_P2.pptx
+!GridSathi_Stage1_P6.pptx
+!GridSathi_Stage1_P2.pptx
 !common/*.py
 !p6/*.py
 !p2/*.py
