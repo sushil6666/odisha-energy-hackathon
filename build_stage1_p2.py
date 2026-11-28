@@ -45,6 +45,21 @@ P(2,14,'Most readings are stored, not used (Applicant Guide). Time-of-day rates 
 P(2,19,"Only 23% of TPCODL's consumers have smart meters²; billing history must fill gaps. TPSODL cites extended summers³.")
 P(2,24,'Tariff-category averages. Measures: wrong-hour energy, peak-driver agreement and run time.')
 src(2,'OERC: ¹FY26 order; ²May 2026 review; ³FY27 order')
+LINKS={'¹FY26 order':'https://www.orierc.org/CuteSoft_Client/writereaddata/upload/DISCOM_TARIFF_ORDER_FY_2025-26.pdf',
+ '²May 2026 review':'https://www.orierc.org/CuteSoft_Client/writereaddata/upload/PerfomanceTPCODLuptoMar2026.pdf',
+ '³FY27 order':'https://www.orierc.org/CuteSoft_Client/writereaddata/upload/DISCOM_TARIFF_ORDER_FY_2026-27.pdf',
+ '¹OERC May 2026':'https://www.orierc.org/CuteSoft_Client/writereaddata/upload/PerfomanceTPCODLuptoMar2026.pdf'}
+def link_runs(n,i,links):  # split the source line into runs; each footnote part becomes a clickable link
+    q=sh(n,i).text_frame.paragraphs[0]; r0=q.runs[0]; txt=r0.text
+    parts=re.split('('+'|'.join(map(re.escape,links))+')',txt)
+    prev=r0._r
+    for k in parts[1:]:
+        if k: c=copy.deepcopy(r0._r); prev.addnext(c); prev=c
+    r0.text=parts[0]
+    for r,k in zip(q.runs[1:],[k for k in parts[1:] if k]):
+        r.text=k
+        if k in links: r.hyperlink.address=links[k]
+link_runs(2,4,LINKS)
 # 3
 P(3,9,'Planners see named consumer groups, their share of the evening peak and one costed action each and whom to contact, aiming for under two minutes.')
 P(3,14,'Cluster daily load shapes into stable groups. A classifier extends them to billing-only consumers with a confidence score.')
@@ -90,6 +105,7 @@ P(5,22,'₹14 lakh/year TPCODL, ₹26 lakh for four (assumed).')
 P(5,25,'TPCODL HT first, then four DISCOMs. Homes if tariffs allow.')
 P(5,28,'Masked data behind sign-in. Reasons shown. Officers approve.')
 src(5,'¹OERC May 2026. Outreach ₹50 to all 15,008 HT consumers. Low 0.1%, ₹0.50/unit, ₹100/contact; high 0.5%, ₹3.80, ₹30')
+link_runs(5,4,LINKS)
 # 6
 P(6,105,'DISCOM and GRIDCO. GRIDCO buys cheaper power while the DISCOM gives up tariff, so they agree a split before pilot.')
 P(6,110,'Saving after outreach. Year 1 TPCODL; year 2 adds TPWODL; year 3 the rest. Each reaches 40%, 80%, then 100%. TPCODL alone does not repay.')
@@ -116,6 +132,8 @@ for n in (2,5,6): sh(n,4).text_frame.paragraphs[0].runs[0].font.size=Pt(9)
 for n in (2,5): sh(n,4).left=I(5.95); sh(n,4).width=I(3.55)
 notes(1,'')
 notes(2,'TPSODL named the extended summer season as a factor in its sales forecast: OERC tariff order FY 2026-27, p. 14. Surplus in solar hours, deficit in peak: OERC tariff order FY 2025-26. Time-of-day tariff, 10% less in solar hours and 10% more in peak hours, above 10 kW contract demand except irrigation, pumping and agriculture: OERC tariff order FY 2026-27. TPCODL 7,93,363 smart meters, 23% of consumers: OERC review, May 2026. Load shift: TPCODL, TPWODL and TPSODL submitted, when asking for new open-access and captive-plant tariffs, that load has gradually shifted from non-solar to solar hours since 1 April 2024 (same order, p. 35). 7,93,363 x 48 = 3.8 crore; actual interval may differ.')
+S[1].notes_slide.notes_text_frame.text+='\nLinks. FY26 order (p. 86): '+LINKS['¹FY26 order']+'. TPCODL review (p. 5, smart meters): '+LINKS['²May 2026 review']+'. FY27 order (pp. 14, 35, 106): '+LINKS['³FY27 order']
+S[4].notes_slide.notes_text_frame.text+='\nLinks to the four OERC reviews, May 2026 (HT sales p. 1-2, HT consumers p. 3): https://www.orierc.org/CuteSoft_Client/writereaddata/upload/PerfomanceTPCODLuptoMar2026.pdf, https://www.orierc.org/CuteSoft_Client/writereaddata/upload/PerfomanceTPNODLuptoMar2026.pdf, https://www.orierc.org/CuteSoft_Client/writereaddata/upload/PerfomanceTPSODLuptoMar2026.pdf, https://www.orierc.org/CuteSoft_Client/writereaddata/upload/PerfomanceTPWODLuptoMar2026.pdf'
 notes(3,'Stage 1 uses no challenge data. Stage 2 uses only the masked data supplied.')
 notes(4,'No results are claimed. The prototype has run on made-up data only. Measure: share of daily energy predicted in the wrong hour, on unseen months and an unseen feeder. 90% agreement with a utility-checked sample is our own target too. The target is our own; the baseline is measured in Stage 2.')
 notes(5,'HT sales FY 2025-26 and HT consumers on 31 March 2026 (OERC reviews, May 2026): TPCODL 2,419.66 MU, 11,531; TPWODL 2,408.79 MU, 1,715; TPNODL 962.16 MU, 880; TPSODL 475.91 MU, 882. Total 6,266.52 MU, 15,008. The TPCODL count was 2,234 in March 2023 in the same table, so it should be checked. We treat HT as a stand-in for time-of-day consumers; EHT and homes are excluded.\n25% at peak = 6 of 24 hours, flat-load assumption. 5% of load enrolled x 5% shift = 0.25% of that = 3,917 MWh; low 0.1% = 2% x 5%; high 0.5% = 10% x 5%; over 365 x 6 hours = 1,788 kW average.\nMoney: assumed Rs 3 supply-cost gap less about Rs 1.20 (20% of the Rs 5.85 HT energy charge) = Rs 1.80; x 3,917 MWh = Rs 70.5 lakh; less Rs 50 x 15,008 = Rs 7.5 lakh; = Rs 63 lakh. Low: 1,567 MWh x Rs 0.50 - Rs 100 x 15,008 = -Rs 7 lakh. High: 7,833 MWh x Rs 3.80 - Rs 30 x 15,008 = Rs 293 lakh. GRIDCO told OERC that peak market price frequently hovers around Rs 10 per kWh (GRIDCO order FY 2026-27). Shift share, price gap and outreach are assumptions to test in a pilot.')

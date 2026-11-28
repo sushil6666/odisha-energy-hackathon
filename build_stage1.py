@@ -34,7 +34,7 @@ def notes(n,txt):
 for i in (5,6,10,31): rm(1,i)
 P(1,13,'GridSathi'); P(1,16,'Independent professional')
 P(1,19,'6. Consumer Grievance Intelligence System')
-P(1,22,'A complaint desk assistant for DISCOM officers that spots danger first and helps route each complaint to the right office within minutes.',9.5)
+P(1,22,'A complaint desk assistant for DISCOM officers that reads Odia and English complaints, spots danger first and routes each to the right office within minutes.',9.5)
 P(1,25,'Independent professional'); P(1,28,'')
 t=next(x for x in S[0].shapes if x.has_table).table
 for r in list(t._tbl.tr_lst)[2:]: t._tbl.remove(r)
@@ -45,6 +45,20 @@ P(2,14,'Mostly sorted by hand (Applicant Guide). TPCODL resolved 33% of bill com
 P(2,19,"Mixed scripts, noisy labels. DISCOMs cite cyclones, nor’westers¹. TPSODL has scattered settlements, large tribal population¹.")
 P(2,24,"Keyword rules and first routing. Measures: category-average accuracy, safety recall, false alarms, routing.")
 src(2,'OERC: ¹tariff order FY26; ²2022-23 standards; ³FY26 reviews')
+LINKS={'¹tariff order FY26':'https://www.orierc.org/CuteSoft_Client/writereaddata/upload/DISCOM_TARIFF_ORDER_FY_2025-26.pdf',
+ '²2022-23 standards':'https://www.tpcentralodisha.com/pdf/customerzone/tariff_regulations/performance/Guaranteed_Standards22_23.pdf',
+ '³FY26 reviews':'https://www.orierc.org/CuteSoft_Client/writereaddata/upload/PerfomanceTPCODLuptoMar2026.pdf'}
+def link_runs(n,i,links):  # split the source line into runs; each footnote part becomes a clickable link
+    q=sh(n,i).text_frame.paragraphs[0]; r0=q.runs[0]; txt=r0.text
+    parts=re.split('('+'|'.join(map(re.escape,links))+')',txt)
+    prev=r0._r
+    for k in parts[1:]:
+        if k: c=copy.deepcopy(r0._r); prev.addnext(c); prev=c
+    r0.text=parts[0]
+    for r,k in zip(q.runs[1:],[k for k in parts[1:] if k]):
+        r.text=k
+        if k in links: r.hyperlink.address=links[k]
+link_runs(2,4,LINKS)
 # 3
 P(3,9,'Agents and section officers see category, urgency, office and reason. Danger alerts go out at once; repeats merge into one ticket, matched to outage logs.')
 P(3,14,'Word and character patterns suit mixed script. Safety words, even misspelt, only raise urgency. Multilingual models join only if they win.')
@@ -120,6 +134,7 @@ for n in (2,5,6): sh(n,4).text_frame.paragraphs[0].runs[0].font.size=Pt(9)
 for n in (2,5): sh(n,4).left=I(5.95); sh(n,4).width=I(3.55)
 notes(1,'')
 notes(2,'Sources and workings.\n95 lakh consumers: OERC tariff order FY 2025-26.\n18 lakh = fuse-off 10,01,650 + line breakdown 3,12,718 + major breakdown 15,295 + transformer failure 8,589 + bill complaints 4,64,995 = 18,03,247 across four DISCOMs in 2022-23, including cases carried over (OERC, as reported on affidavit).\nTPCODL bill complaints 2022-23: 37,604 of 1,12,476 resolved within the specified time.\nDeaths 2025-26: TPCODL 31, TPNODL 19, TPSODL 6, TPWODL 24 (OERC annual performance reviews, May 2026). Includes DISCOM staff. Cyclones and nor\'westers: DISCOM submission in the OERC tariff order FY 2025-26 (p. 31), made about billing. TPSODL large tribal population and scattered settlement: same order, p. 158. Sorting by hand: Applicant Guide, Problem 6. We do not claim a complaint came before each accident.')
+S[1].notes_slide.notes_text_frame.text+='\nLinks. Consumers: '+LINKS['¹tariff order FY26']+' (pp. 54, 65). Cases: '+LINKS['²2022-23 standards']+' (OERC, performance of DISCOMs 2022-23, on affidavit). Deaths: '+', '.join(f'https://www.orierc.org/CuteSoft_Client/writereaddata/upload/Perfomance{d}uptoMar2026.pdf' for d in ('TPCODL','TPNODL','TPSODL','TPWODL'))
 notes(3,'Stage 1 uses no challenge data. Stage 2 uses only the masked data supplied.')
 notes(4,'No results are claimed. The prototype has run on made-up data only. Danger alerts are never merged or automated. The 95-99% range was given by the organisers as industry standard in an e-mail reply; no exact pass mark was given.')
 notes(5,'Cases 2022-23 (OERC, as reported on affidavit, carry-overs included): TPCODL 5,35,781; TPNODL 5,87,522; TPWODL 4,16,155; TPSODL 2,63,789; total 18,03,247. We assume each case needs sorting once.\nExpected: 60% x 3 min = 54,097 hours = 1,040 a week = Rs 54 lakh at Rs 100. Low: 40% x 2 min = 24,043 hours = Rs 24 lakh. High: 70% x 4 min = 84,152 hours = Rs 84 lakh.\nCost per 1,000: Rs 24 lakh / 18.03 lakh = Rs 1,331.\nDelay payments under the draft OERC Standards of Performance Regulations (August 2025) are left out: no final version was found and TPCODL links bill delays to meters.\nAutomation, minutes, wage and costs are assumptions to test in a pilot.')
