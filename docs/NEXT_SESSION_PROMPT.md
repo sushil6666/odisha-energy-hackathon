@@ -1,8 +1,8 @@
 Continue my Odisha Energy Innovation Hackathon 2027 (PanIIT) entry. Solo, independent professional, Problems 6 (main) and 2. Repo: ~/odisha-energy-hackathon (GitHub private sushil6666/odisha-energy-hackathon, branch main). First read the memory note odisha-energy-hackathon.md, README.md, docs/TECHNICAL_NOTE.md and git log.
 
 RULES
-- Never open, print or ask for challenge data, samples or error output containing it. Do not open dataset emails, links or attachments. Use made-up data only (~/odisha-energy-synthetic). I run real data (~/odisha-energy-data) in my own terminal.
-- Do not print secrets or dump ~/.claude/settings.json. Remind me to revoke GitHub tokens starting ghp_nVF8 and ghp_UAZa until I say it is done.
+- Data rule (changed 2026-11-30 by Sushil: "you are my partner, you are allowed"): Claude may download and run code on the real data in ~/odisha-energy-data. Still keep rows out of the chat: print only column names, types, counts, class names and scores. Never put data or files made from it in the repo (NDA). Delete by 31 Jan 2027.
+- Do not print secrets or dump ~/.claude/settings.json.
 - Do not send any email unless I approve the exact text.
 - No subagents unless I ask.
 - Do not invent my experience or any results. Source or stated assumption for every rupee figure.

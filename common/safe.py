@@ -17,8 +17,9 @@ def data_dir() -> Path:
     if d == REPO or REPO in d.parents:
         raise Refused("Data folder must be outside the repository.")
     synthetic = d == SYNTH.resolve()  # exact folder only, so real data cannot pass as made-up
-    if not synthetic and any(os.environ.get(k) for k in AI_ENV):
-        raise Refused("Real data is blocked inside an AI session. Use your own terminal.")
+    # Sushil allowed Claude on real data (30 Nov 2026). Still an explicit opt-in, and output stays aggregates only.
+    if not synthetic and any(os.environ.get(k) for k in AI_ENV) and os.environ.get("OEH_AI_OK") != "1":
+        raise Refused("Real data is blocked inside an AI session unless OEH_AI_OK=1.")
     return d
 
 
