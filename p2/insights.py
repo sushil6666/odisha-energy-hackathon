@@ -192,7 +192,7 @@ def main():
     pd.DataFrame({"m": seg.index, "segment": seg.to_numpy(), "kwh_day": lvl.reindex(seg.index).to_numpy()}).to_parquet(out / "segments.parquet")
     prof.to_parquet(out / "segment_profiles.parquet"); tot.to_parquet(out / "segment_totals.parquet")
     pd.DataFrame([(m, k2) for k2, v in odd.items() for m in v], columns=["m", "problem"]).to_parquet(out / "odd_meters.parquet")
-    rep("PROCESSING TIME (full 15-minute data, Sep 2025 - Sep 2026)", {"read and hourly roll-up": f"{t_load:.0f} s", "everything": f"{time.time() - t0:.0f} s"})
+    rep(f"PROCESSING TIME (15-minute data, {len(S):,} meters, Sep 2025 - Sep 2026)", {"read and hourly roll-up": f"{t_load:.0f} s", "everything": f"{time.time() - t0:.0f} s"})
     S.assign(division=meta.division_description.reindex(S.index).str.strip(), tariff=meta.tariff_category.reindex(S.index),
              dt_name=meta.dt_name.reindex(S.index), feeder=meta.feeder_name.reindex(S.index), segment=seg).rename(columns=str).to_parquet(out / "meter_profiles.parquet")
     pm.assign(ratio=[r.kw / fh[fh.mo == r.mo].kw.mean() for r in pm.itertuples()]).to_parquet(out / "monthly_peaks.parquet")

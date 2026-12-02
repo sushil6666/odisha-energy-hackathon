@@ -4,7 +4,7 @@ import sys; from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import pandas as pd, plotly.express as px, plotly.graph_objects as go, streamlit as st
 from common.assumptions import P2_ENROLLED_SHIFT, PEAK_HOURS
-from common.safe import Refused, data_dir
+from common.safe import SYNTH, Refused, data_dir
 
 st.set_page_config(page_title="GridSathi · Smart-meter insights", layout="wide")
 # Colour follows the group, never its rank (fixed order from the validated reference palette; grey for little use).
@@ -23,12 +23,24 @@ A, B = PEAK_HOURS
 def colour(g): return COLOURS.get(g, "#9c9c9c")
 
 
+SYNTHETIC = data_dir() == SYNTH.resolve()
+
+
+@st.cache_resource(show_spinner="First start: making up demo data and running the analysis (about 2 minutes)...")
+def build_synthetic():
+    """Public demo only: made-up data in the published schema, then the same analysis code as on the real data."""
+    from synth import s2; from p2 import insights, registers
+    s2.main.__wrapped__(); insights.main.__wrapped__(); registers.main.__wrapped__()
+    return True
+
+
 @st.cache_data
 def load():
     d = data_dir() / "insights"
     need = ["meter_profiles", "monthly_peaks", "odd_meters", "recommendations", "reports"]
     if not all((d / f"{n}.parquet").exists() for n in need):
-        raise Refused("Run ./run.sh p2insights first.")
+        if not SYNTHETIC: raise Refused("Run ./run.sh p2insights first.")
+        build_synthetic()
     t = {n: pd.read_parquet(d / f"{n}.parquet") for n in need}
     t["meter_profiles"] = t["meter_profiles"].rename_axis("m").reset_index()
     for n in ("register_segments", "register_dayparts", "register_reports"):
@@ -46,9 +58,15 @@ with st.sidebar:
     st.header("Filters")
     div = st.selectbox("Division", ["All divisions"] + sorted(M.division.dropna().unique()))
     tar = st.selectbox("Tariff", ["All tariffs"] + sorted(M.tariff.dropna().unique()))
-    st.caption("Masked utility data. This app runs only on this computer and is never shared by link.")
+    if SYNTHETIC:
+        st.caption("Made-up data. The real results are shown live by the team; challenge data never leaves the team's computer.")
+    else:
+        st.caption("Masked utility data. This app runs only on this computer and is never shared by link.")
 F = M[((M.division == div) | (div == "All divisions")) & ((M.tariff == tar) | (tar == "All tariffs"))]
 st.title("Who uses power when")
+if SYNTHETIC:
+    st.info("**Demo on made-up data.** Every number on this page comes from invented meters, written to the utility's published data layout. "
+            "The same code runs on the real masked data on the team's own computer.")
 st.caption(f"{len(F):,} smart meters with 15-minute readings · average day, Sep 2025 to Jul 2026 · kW = average kWh per hour")
 if len(F) < 10:
     st.warning("Fewer than 10 meters match these filters. Widen them to see results."); st.stop()

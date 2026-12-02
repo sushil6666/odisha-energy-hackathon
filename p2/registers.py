@@ -95,7 +95,7 @@ def main():
         "peaky use: monthly load factor under 10% (pattern, not a fault)": f"{(f.lf < .10).sum():,}"})
     out = data_dir() / "insights"
     pd.DataFrame({"m": g.index, "segment": g.to_numpy(), "confidence": P.max(1)}).to_parquet(out / "register_segments.parquet")
-    rep("PROCESSING TIME (daily registers, ~22,000 meters, Sep 2025 - Sep 2026)", {"everything": f"{time.time() - t0:.0f} s"})
+    rep(f"PROCESSING TIME (daily registers, {len(f):,} meters, Sep 2025 - Sep 2026)", {"everything": f"{time.time() - t0:.0f} s"})
     z.assign(night=z.a / (8 * z.nd), day=z.b / (10 * z.nd), evening=z.e / (6 * z.nd))[["mo", "night", "day", "evening"]].to_parquet(out / "register_dayparts.parquet")
     pd.DataFrame(LOG, columns=["section", "item", "value"]).to_parquet(out / "register_reports.parquet")
 
