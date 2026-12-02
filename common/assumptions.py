@@ -7,3 +7,4 @@ SUPPORT_PER_YEAR, CASES_PER_YEAR = 24e5, 1803247   # P6 deck: four DISCOMs; OERC
 # P2: (share of peak energy shifted, net rupees per unit, outreach rupees per consumer per year)
 SHIFT = {"low": (.001, .50, 100.0), "expected": (.0025, 1.80, 50.0), "high": (.005, 3.80, 30.0)}
 PEAK_HOURS = (18, 24)            # OERC FY27 time-of-day peak
+P2_ENROLLED_SHIFT = .10          # assumed: a consumer who joins a peak campaign moves 10% of their peak-hour use (not measured)
