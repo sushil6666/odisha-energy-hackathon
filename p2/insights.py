@@ -76,6 +76,13 @@ def align(a, b, k):
     """Share of meters given the same group by two labelings, after matching group numbers."""
     M = np.zeros((k, k)); np.add.at(M, (a, b), 1); r, cc = linear_sum_assignment(-M); return M[r, cc].sum() / len(a)
 
+LOG = []
+
+
+def rep(title, rows):
+    """Print aggregates and keep them for the dashboard (saved beside the data)."""
+    report(title, rows); LOG.extend((title, str(k), str(v)) for k, v in rows.items())
+
 
 @safe_main
 def main():
@@ -90,10 +97,10 @@ def main():
     k, stab = choose_k(X); km = KMeans(k, n_init=20, random_state=0).fit(X); lab = pd.Series(km.labels_, W.index)
     nm = [name(W[lab == g], f[lab == g]) for g in range(k)]; nm = [x if nm.count(x) == 1 else f"{x} #{nm[:i].count(x)+1}" for i, x in enumerate(nm)]
     seg = pd.Series("Little or no use (<%.1f kWh/day)" % LOW_USE, S.index); seg[lab.index.intersection(S.index)] = [nm[i] for i in lab[lab.index.intersection(S.index)]]
-    report("CONSUMER GROUPS (training months; weekday shape + Sunday + summer/winter)", {
+    rep("CONSUMER GROUPS (training months; weekday shape + Sunday + summer/winter)", {
            "meters grouped": f"{len(W):,} of {len(S):,} (rest: little or no use or gaps)", "groups chosen": k,
            **{f"stability k={kk} (same group on resampling)": f"{v:.2f}" for kk, v in stab.items()}})
-    report("WHAT EACH GROUP LOOKS LIKE (typical meter)", {nm[g]: (
+    rep("WHAT EACH GROUP LOOKS LIKE (typical meter)", {nm[g]: (
         f"{(lab == g).sum()} meters; peak {int(W[lab == g].mean().idxmax()):02d}:00; Sunday {f.sun[lab == g].median():.2f}x weekdays; "
         f"summer {f.summer[lab == g].median():.2f}x winter; {f.kday[lab == g].median():.0f} kWh/day; tariffs " +
         ", ".join(f"{t} {v:.0%}" for t, v in meta.tariff_category.reindex(lab.index[lab == g]).value_counts(normalize=True).head(3).items()))
@@ -108,7 +115,7 @@ def main():
         fm = fm.loc[ix].assign(summer=f.summer.reindex(ix))
         a = km.predict(matrix(Wm.loc[ix], fm)) == lab[ix].to_numpy()
         rows[mo] = f"{a.mean():.0%} of {len(ix)} meters" + ("  (not used to learn)" if mo >= FIT_END[:7] else "")
-    report("SAME GROUP WHEN EACH MONTH IS TAKEN ALONE", rows)
+    rep("SAME GROUP WHEN EACH MONTH IS TAKEN ALONE", rows)
 
     # other divisions: learn groups on one division, apply to the rest
     dv = meta.division_description.reindex(W.index); rows = {}
@@ -116,7 +123,7 @@ def main():
         if n < 60: continue
         inn = (dv == d).to_numpy(); kd = KMeans(k, n_init=20, random_state=0).fit(X[inn])
         rows[f"learned on {d.strip()} ({n}), applied to the other {(~inn).sum()}"] = f"{align(kd.predict(X[~inn]), lab.to_numpy()[~inn], k):.0%} same group"
-    report("DO THE GROUPS HOLD IN OTHER DIVISIONS?", rows or {"note": "no division has 60+ grouped meters"})
+    rep("DO THE GROUPS HOLD IN OTHER DIVISIONS?", rows or {"note": "no division has 60+ grouped meters"})
 
     # ---- profile of each group, and who drives the peak ----
     a, b = PEAK_HOURS
@@ -131,14 +138,14 @@ def main():
         rows[g] = (f"{(seg == g).sum()} meters; {p.sum():.1f} kWh/day; peak {int(p.idxmax()):02d}:00; peak/avg {p.max()/p.mean():.2f}; "
                    f"energy share {tot.loc[g].sum()/fleet.sum():.0%}; share at sample peak hour {tot.loc[g, peak_hr]/fleet[peak_hr]:.0%}; "
                    f"share of {a}:00-{b%24:02d}:00 energy {tot.loc[g, pk].sum()/fleet[pk].sum():.0%}; top tariff {tariff[g]}")
-    report(f"GROUP PROFILES (sample peak hour {peak_hr:02d}:00, peak/avg {fleet.max()/fleet.mean():.2f})", rows)
+    rep(f"GROUP PROFILES (sample peak hour {peak_hr:02d}:00, peak/avg {fleet.max()/fleet.mean():.2f})", rows)
     drv = (tot[peak_hr] / fleet[peak_hr] - tot.sum(axis=1) / fleet.sum()).sort_values(ascending=False)
-    report("MAIN PEAK DRIVER (share at peak hour minus share of energy)", {g: f"{v:+.1%}" for g, v in drv.items()})
+    rep("MAIN PEAK DRIVER (share at peak hour minus share of energy)", {g: f"{v:+.1%}" for g, v in drv.items()})
 
     # peaks through the year: hour of the sample's highest load each month
     fh = c.sql("select h, sum(kwh) kw from hr group by h").df(); fh["mo"] = fh.h.dt.strftime("%Y-%m")
     pm = fh.loc[fh.groupby("mo").kw.idxmax()]
-    report("SAMPLE PEAK BY MONTH", {r.mo: f"{r.h:%d %b %H}:00, {r.kw:,.0f} kW; peak/avg {r.kw / fh[fh.mo == r.mo].kw.mean():.2f}" for r in pm.itertuples()})
+    rep("SAMPLE PEAK BY MONTH", {r.mo: f"{r.h:%d %b %H}:00, {r.kw:,.0f} kW; peak/avg {r.kw / fh[fh.mo == r.mo].kw.mean():.2f}" for r in pm.itertuples()})
 
     # ---- odd meters ----
     odd = {}
@@ -153,9 +160,9 @@ def main():
     ex = c.sql("select m, sum(x) e, sum(y) i from q group by m").df()
     odd["exports energy (likely rooftop solar)"] = set(ex.m[ex.e > 10])
     odd[f"voltage above {V_HI} V in over 10% of readings"] = set(vv.m[vv.hi > .1]); odd[f"voltage below {V_LO} V in over 10% of readings"] = set(vv.m[vv.lo > .1])
-    report("ODD METERS AND PATTERNS (a person checks each)", {k2: f"{len(v)} meters" for k2, v in odd.items()})
+    rep("ODD METERS AND PATTERNS (a person checks each)", {k2: f"{len(v)} meters" for k2, v in odd.items()})
     lowv = vv[vv.bad > .1].merge(meta.reset_index()[["m", "dt_name", "division_description"]], on="m")
-    report("LOW/HIGH VOLTAGE BY TRANSFORMER", {"transformers with 2+ flagged meters": f"{(lowv.groupby('dt_name').size() >= 2).sum()}",
+    rep("LOW/HIGH VOLTAGE BY TRANSFORMER", {"transformers with 2+ flagged meters": f"{(lowv.groupby('dt_name').size() >= 2).sum()}",
                                                "divisions with flagged meters": f"{lowv.division_description.nunique()}"})
 
     # ---- recommendations: group, action, effect in kW (from the data, plus the one stated assumption P2_ENROLLED_SHIFT) ----
@@ -179,13 +186,17 @@ def main():
     exk = ex[ex.e > 10]; days = c.sql("select count(distinct cast(s as date)) from q").fetchall()[0][0]
     rec.append(("Consumers exporting energy", "Confirm net-metering records for rooftop solar",
                 f"{len(exk)} meters; {exk.e.sum() / days * 365 / 1000:,.0f} MWh exported per year"))
-    report(f"RECOMMENDATIONS (assumption: a consumer who joins moves {sh:.0%} of peak-hour use)", {f"{g}: {act}": eff for g, act, eff in rec})
+    rep(f"RECOMMENDATIONS (assumption: a consumer who joins moves {sh:.0%} of peak-hour use)", {f"{g}: {act}": eff for g, act, eff in rec})
     pd.DataFrame(rec, columns=["group", "action", "effect"]).to_parquet(out / "recommendations.parquet")
 
     pd.DataFrame({"m": seg.index, "segment": seg.to_numpy(), "kwh_day": lvl.reindex(seg.index).to_numpy()}).to_parquet(out / "segments.parquet")
     prof.to_parquet(out / "segment_profiles.parquet"); tot.to_parquet(out / "segment_totals.parquet")
     pd.DataFrame([(m, k2) for k2, v in odd.items() for m in v], columns=["m", "problem"]).to_parquet(out / "odd_meters.parquet")
-    report("PROCESSING TIME (full 15-minute data, Sep 2025 - Sep 2026)", {"read and hourly roll-up": f"{t_load:.0f} s", "everything": f"{time.time() - t0:.0f} s"})
+    rep("PROCESSING TIME (full 15-minute data, Sep 2025 - Sep 2026)", {"read and hourly roll-up": f"{t_load:.0f} s", "everything": f"{time.time() - t0:.0f} s"})
+    S.assign(division=meta.division_description.reindex(S.index).str.strip(), tariff=meta.tariff_category.reindex(S.index),
+             dt_name=meta.dt_name.reindex(S.index), feeder=meta.feeder_name.reindex(S.index), segment=seg).rename(columns=str).to_parquet(out / "meter_profiles.parquet")
+    pm.assign(ratio=[r.kw / fh[fh.mo == r.mo].kw.mean() for r in pm.itertuples()]).to_parquet(out / "monthly_peaks.parquet")
+    pd.DataFrame(LOG, columns=["section", "item", "value"]).to_parquet(out / "reports.parquet")
 
 
 if __name__ == "__main__": main()

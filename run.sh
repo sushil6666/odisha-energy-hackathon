@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ./run.sh synth | dbt | p6 [--final] | desk [--learn] | label | predict NAME | service | user NAME ROLE | replay [--final] | p2 [--final] | meters | volume [copies] | test | dashboard | all
+# ./run.sh synth | dbt | p6 [--final] | desk [--learn] | label | predict NAME | service | user NAME ROLE | replay [--final] | p2 [--final] | meters | volume [copies] | test | dashboard | p2insights | p2dash | p2forecast [--submit] | all
 # Real data: run in your own terminal, not an AI session:  OEH_DATA=~/odisha-energy-data ./run.sh dbt
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -26,6 +26,9 @@ case "${1:-}" in
   meters) guard; "$PY" -m p2.oddities;;
   p6|p2) m=$1; shift; guard; "$PY" -m "$m.run" "$@";;
   test) OEH_DATA="$HOME/odisha-energy-synthetic" "$PY" -m pytest -q tests;;
+  p2insights) guard; "$PY" -m p2.insights; "$PY" -m p2.registers;;
+  p2forecast) shift; guard; "$PY" -m p2.forecast "$@";;
+  p2dash) guard; cd dashboard; "$(dirname "$PY")/streamlit" run p2_app.py 2>> "$OEH_DATA/dashboard_errors.log";;
   dashboard) guard; cd dashboard; "$(dirname "$PY")/streamlit" run app.py 2>> "$OEH_DATA/dashboard_errors.log";;
   all) "$0" synth; "$0" dbt; "$0" p6; "$0" desk; "$0" replay; "$0" p2; "$0" meters; "$0" test;;
   *) grep '^# ' "$0";;
