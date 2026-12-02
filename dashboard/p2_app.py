@@ -81,10 +81,10 @@ peak_tab, groups_tab, year_tab, check_tab, act_tab, how_tab = st.tabs(
 
 with peak_tab:
     c1, c2, c3 = st.columns(3)
-    c1.metric("Peak hour (average day)", f"{peak:02d}:00 - {(peak + 1) % 24:02d}:00", f"{fleet.max() / fleet.mean():.2f}x the daily average", delta_color="off")
-    c2.metric("Main peak driver", top, f"{energy[top]:.0%} of energy, {at_peak[top]:.0%} of the peak hour", delta_color="off")
-    c3.metric(f"Load in the OERC peak window {A}:00-{B % 24:02d}:00", f"{fleet[[str(h) for h in range(A, B)]].mean():,.0f} kW",
-              f"{fleet[[str(h) for h in range(A, B)]].mean() / fleet.max():.0%} of the peak hour", delta_color="off")
+    pw = fleet[[str(h) for h in range(A, B)]].mean()
+    c1.metric("Peak hour (average day)", f"{peak:02d}:00 - {(peak + 1) % 24:02d}:00"); c1.caption(f"{fleet.max() / fleet.mean():.2f}x the daily average")
+    c2.metric("Main peak driver", top); c2.caption(f"{energy[top]:.0%} of energy, {at_peak[top]:.0%} of the peak hour")
+    c3.metric(f"Load in the OERC peak window {A}:00-{B % 24:02d}:00", f"{pw:,.0f} kW"); c3.caption(f"{pw / fleet.max():.0%} of the peak hour")
     st.markdown(f"**{top}**: {PLAIN.get(top, '')}. They use **{energy[top]:.0%}** of the energy but carry **{at_peak[top]:.0%}** of the load at "
                 f"**{peak:02d}:00**, the biggest gap of any group.")
     order = [g for g in COLOURS if g in kw.index] + [g for g in kw.index if g not in COLOURS]
@@ -102,7 +102,7 @@ with peak_tab:
     for col, c in zip(s.columns, ("#9c9c9c", "#257de0")):
         fig2.add_trace(go.Bar(y=s.index, x=s[col], name=col, orientation="h", marker_color=c, hovertemplate="%{x:.0%}<extra>" + col + "</extra>"))
     fig2.update_layout(barmode="group", height=320, xaxis=dict(tickformat=".0%"), yaxis=dict(autorange="reversed"), legend=dict(orientation="h", y=-.2),
-                       margin=dict(t=10, l=10, r=10), title=dict(text="A group drives the peak when its bar at the peak hour is longer than its energy bar", font=dict(size=13)))
+                       margin=dict(t=50, l=10, r=10), title=dict(text="A group drives the peak when its bar at the peak hour is longer than its energy bar", font=dict(size=13)))
     st.plotly_chart(fig2, width="stretch")
 
 with groups_tab:
