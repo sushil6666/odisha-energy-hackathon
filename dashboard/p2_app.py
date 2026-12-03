@@ -1,6 +1,6 @@
 """P2 smart-meter insights for utility staff. Runs on this computer only (Terms 8.5); reads the tables saved by
 p2.insights and p2.registers beside the data. First screen answers the jury's task: who drives the peak."""
-import sys; from pathlib import Path
+import re, sys; from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import pandas as pd, plotly.express as px, plotly.graph_objects as go, streamlit as st
 from common.assumptions import P2_ENROLLED_SHIFT, PEAK_HOURS, SOLAR_HOURS, TOD_EXCLUDED, TOD_MIN_KW
@@ -203,8 +203,17 @@ with rules_tab:
             st.error("The public documents could not be downloaded right now. Try again later."); res = []
         if not res: st.info("No matching passage found. Try other words.")
         terms = {w for w in A_.norm(q).split() if len(w) > 3} if res else set()
+        vec = idx[1]; idf = dict(zip(vec.get_feature_names_out(), vec.idf_)); stop = vec.get_stop_words() or set()
+        toks = lambda x: [t for t in re.findall(r"\w\w+", A_.norm(x)) if t not in stop]
+        qt = set(toks(q))
+        def focus(t, n=55):
+            """The n-word stretch covering the most distinct question words, rare words weighted more, so the answer is not lost in table headers."""
+            w = t.split(); hits = [set(toks(x)) & qt for x in w]
+            def score(i): got = set().union(*hits[i:i + n]) if hits[i:i + n] else set(); return sum(idf.get(k, 0) for k in got)
+            best = max(range(max(len(w) - n, 0) + 1), key=score) if w else 0
+            return " ".join(f"**{x}**" if h else x for x, h in zip(w[best:best + n], hits[best:best + n]))
         for r in res:
-            text = " ".join(f"**{w}**" if A_.norm(w).strip(".,()") in terms else w for w in r["text"].split())
+            text = focus(r["text"])
             where = f"{r['source']}, page {r['page']}" + (f", para {r['para']}" if r["para"] else "")
             st.markdown(f"**[{where}]({r['link']})**" + ("  \n*Older order: the FY 2026-27 order prevails where they differ.*" if r["source"] in A_.OLDER else ""))
             st.markdown(f"> …{text}…")
