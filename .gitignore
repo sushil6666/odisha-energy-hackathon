@@ -21,6 +21,7 @@
 !dashboard/app.py
 !dashboard/label.py
 !dashboard/p2_app.py
+!dashboard/p6_app.py
 !dashboard/requirements.txt
 !dashboard/.streamlit/config.toml
 !dbt/dbt_project.yml
