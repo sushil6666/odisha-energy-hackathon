@@ -86,7 +86,7 @@ peak_tab, groups_tab, year_tab, check_tab, act_tab, how_tab = st.tabs(
 with peak_tab:
     c1, c2, c3 = st.columns(3)
     when = "solar hours" if SA <= peak < SB else "OERC peak hours" if A <= peak < B else "normal hours"
-    c1.metric(f"Main driver of the OERC peak window {A}:00-{B % 24:02d}:00", SHORT.get(top, top), help=top)
+    c1.metric(f"Peak driver, OERC {A}:00-24:00", SHORT.get(top, top), help=f"{top}: main driver of the OERC peak window {A}:00-24:00")
     c1.caption(f"{energy[top]:.0%} of all energy, {in_win[top]:.0%} of peak-window energy")
     el = F[(F.contract_load > TOD_MIN_KW) & ~F.tariff.str.upper().str.contains("|".join(TOD_EXCLUDED))]
     c2.metric("On the ToD tariff (eligible)", f"{len(el):,} of {len(F):,} meters")
