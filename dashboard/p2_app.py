@@ -80,8 +80,8 @@ fleet = kw.sum(); peak = int(fleet.idxmax())
 energy = kw.sum(axis=1) / fleet.sum(); in_win = kw[PK].sum(axis=1) / fleet[PK].sum()
 drv = (in_win - energy).sort_values(ascending=False); top = drv.index[0]          # driver of the OERC peak window
 
-peak_tab, groups_tab, year_tab, check_tab, act_tab, how_tab = st.tabs(
-    ["Peak driver", "Consumer groups", "Through the year", "Meters to check", "Actions", "How we checked"])
+peak_tab, groups_tab, year_tab, check_tab, act_tab, rules_tab, how_tab = st.tabs(
+    ["Peak driver", "Consumer groups", "Through the year", "Meters to check", "Actions", "Rules", "How we checked"])
 
 with peak_tab:
     c1, c2, c3 = st.columns(3)
@@ -178,6 +178,38 @@ with act_tab:
     st.caption(f"Effects in kW use one stated assumption: a consumer who joins moves {P2_ENROLLED_SHIFT:.0%} of their peak-hour use into solar hours. "
                "Figures are for all meters, not the filters.")
     st.dataframe(T["recommendations"].rename(columns={"group": "Who", "action": "Action", "effect": "Expected effect"}), hide_index=True, width="stretch")
+    st.markdown(f"Rule behind the time-of-day actions: [OERC tariff order FY 2026-27, para 509-510, page 229]"
+                f"(https://www.orierc.org/CuteSoft_Client/writereaddata/upload/DISCOM_TARIFF_ORDER_FY_2026-27.pdf#page=229): solar hours 08:00-16:00 "
+                f"at 10% less, peak hours 18:00-24:00 at 1.1 times, for smart-metered consumers above 10 kW except irrigation, pumping and agriculture.")
+
+@st.cache_resource(show_spinner="First use: downloading the public OERC documents and building the search index (about a minute)...")
+def rules_index():
+    from rules import assistant
+    return assistant, assistant.load()
+
+
+with rules_tab:
+    st.caption("Finds the passage in public OERC documents that answers your question and cites it. "
+               "It shows the regulator's own words; nothing is generated. Always read the linked page before acting.")
+    examples = ["Who is eligible for the ToD tariff?", "What are the solar hours?", "Time limit to restore a normal fuse-off in a rural area",
+                "Restoration time for a line breakdown in an urban area", "Can industries draw above contract demand during solar hours?"]
+    pick = st.selectbox("Example questions", ["(type your own below)"] + examples)
+    q = st.text_input("Your question", value="" if pick.startswith("(") else pick, placeholder="e.g. time allowed for a transformer failure in rural areas")
+    if q.strip():
+        try:
+            A_, idx = rules_index()
+            res = A_.ask(q, 3, idx)
+        except Exception:
+            st.error("The public documents could not be downloaded right now. Try again later."); res = []
+        if not res: st.info("No matching passage found. Try other words.")
+        terms = {w for w in A_.norm(q).split() if len(w) > 3} if res else set()
+        for r in res:
+            text = " ".join(f"**{w}**" if A_.norm(w).strip(".,()") in terms else w for w in r["text"].split())
+            where = f"{r['source']}, page {r['page']}" + (f", para {r['para']}" if r["para"] else "")
+            st.markdown(f"**[{where}]({r['link']})**" + ("  \n*Older order: the FY 2026-27 order prevails where they differ.*" if r["source"] in A_.OLDER else ""))
+            st.markdown(f"> …{text}…")
+    st.caption(f"Sources: " + "; ".join(f"[{n}]({u})" for n, (_t, u) in __import__("rules.assistant", fromlist=["SOURCES"]).SOURCES.items()) +
+               ". Tested on 15 questions with known answers: the right page is in the top 3 for all 15.")
 
 with how_tab:
     rp = pd.concat([T["reports"], T["register_reports"]]) if T["register_reports"] is not None else T["reports"]

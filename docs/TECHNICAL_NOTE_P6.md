@@ -58,7 +58,7 @@ The test file (`GridSathi_S6_predictions.csv`, 122,466 rows) passes every rule i
 
 ## 4. How a section office would use it
 
-Planned screen per complaint: predicted type, sub-type and office; confidence; expected hours; a breach flag; an emergency score with its reasons (channel, place, burst count); and an override. The officer screen with override, audit log and retraining from officer decisions (`dashboard/app.py`, `p6/feedback.py`) was built and tested in Stage 1 on made-up data that included complaint text. Connecting it to the intake model above is the remaining step before the live demo. Complaints the model is unsure about always go to a person.
+Planned screen per complaint: predicted type, sub-type and office; confidence; expected hours; a breach flag; an emergency score with its reasons (channel, place, burst count); and an override. The officer screen with override, audit log and retraining from officer decisions (`dashboard/app.py`, `p6/feedback.py`) was built and tested in Stage 1 on made-up data that included complaint text. Connecting it to the intake model above is the remaining step before the live demo. Complaints the model is unsure about always go to a person. A rules search in our dashboard answers time-limit questions (for example the rural fuse-off limit) with the cited page of the OERC standards.
 
 ## 5. Data assumptions (the data are real, so we state how we treat each issue)
 
@@ -94,7 +94,7 @@ On intake fields alone the staff time saved (₹20.8 lakh) covers most of the as
 
 ## 8. Declarations (Terms 9.3 and 9.4)
 
-**Open-source software:** Python; DuckDB 2.0.1 (MIT); pandas 3.1.1, NumPy 2.5.5, SciPy 1.18.1, scikit-learn 1.9.1 (BSD-3-Clause); PyArrow 26.0.1, Streamlit 1.67.0, dbt-core 1.12.7, dbt-duckdb 1.11.1 (Apache-2.0); Plotly 7.2.0, pytest 9.2.0 (MIT). All used under their licences.
+**Open-source software:** Python; DuckDB 2.0.1 (MIT); pandas 3.1.1, NumPy 2.5.5, SciPy 1.18.1, scikit-learn 1.9.1 (BSD-3-Clause); PyArrow 26.0.1, Streamlit 1.67.0, dbt-core 1.12.7, dbt-duckdb 1.11.1 (Apache-2.0); pypdf 6.1.1 (BSD-3-Clause); Plotly 7.2.0, pytest 9.2.0 (MIT). All used under their licences.
 
 **AI tools:** Claude Code (Anthropic) helped write code, run analyses on the team's computer and draft documents. It received only aggregate outputs (counts, scores, class names), never raw records. [Sushil to confirm: model training on our sessions is switched off.] The team checked and is responsible for everything submitted.
 

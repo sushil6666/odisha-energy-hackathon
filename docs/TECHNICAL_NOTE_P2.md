@@ -68,6 +68,8 @@ Each names the group, the action and the effect. Effects in kW use one stated as
 | 29 transformers with several high-voltage meters | Check the transformer tap setting | 109 meters above 253 V more than 10% of the time |
 | 30 exporting meters | Confirm net-metering records | 120 MWh exported a year |
 
+**Rules assistant.** A Rules tab answers questions such as "who is eligible for the ToD tariff?" with the passage, page and paragraph from public OERC documents and a link to the page. It retrieves the regulator's own words and generates nothing. On 15 questions with known answers the right page is in the top 3 for all 15 (5 of them written after tuning).
+
 **Value.** 33 kW over the 6 peak hours is 72 MWh a year per 100 consumers who join. For an eligible consumer each unit moved saves 20% of the normal rate (1.1 times at peak against 0.9 times in solar hours, para 510). For the utility our Stage 1 deck assumed ₹1.80 a unit net (an assumed ₹3 supply-cost gap less a ₹1.20 rebate, 20% of the ₹5.85 HT energy charge), which gives about ₹1.3 lakh a year per 100 consumers. GRIDCO told OERC that peak market prices frequently hover around ₹10 a unit (GRIDCO order FY 2026-27). The shift share and the supply-cost gap are assumptions to test in a pilot against a random waiting group.
 
 ## 6. Scored forecast: 15-minute kWh per meter for October 2026
@@ -104,6 +106,6 @@ Challenge data stays outside the repository on the team's computer; the reposito
 
 ## 9. Declarations and limits
 
-**Open-source software:** Python; DuckDB 2.0.1 (MIT); pandas 3.1.1, NumPy 2.5.5, SciPy 1.18.1, scikit-learn 1.9.1 (BSD-3-Clause); PyArrow 26.0.1, Streamlit 1.67.0 (Apache-2.0); Plotly 7.2.0 (MIT). **AI tools:** Claude Code (Anthropic) helped write code, run analyses on the team's computer and draft documents. It received only aggregate outputs, never raw records. [Sushil to confirm: model training on our sessions is switched off.] The team checked and is responsible for everything submitted.
+**Open-source software:** Python; DuckDB 2.0.1 (MIT); pandas 3.1.1, NumPy 2.5.5, SciPy 1.18.1, scikit-learn 1.9.1 (BSD-3-Clause); PyArrow 26.0.1, Streamlit 1.67.0 (Apache-2.0); pypdf 6.1.1 (BSD-3-Clause); Plotly 7.2.0 (MIT). **AI tools:** Claude Code (Anthropic) helped write code, run analyses on the team's computer and draft documents. It received only aggregate outputs, never raw records. [Sushil to confirm: model training on our sessions is switched off.] The team checked and is responsible for everything submitted.
 
 **Limits.** The 1,094 meters are mostly general-purpose consumers (53%) and domestic (21%), so their midday peak is not the whole state's. The 10% shift and the ₹1.80 net value are assumptions. No weather data was used. Transformer ratings are not in the data, so we cannot say which transformers overload at midday. Most register meters have no location, so their groups cannot be mapped by division.
