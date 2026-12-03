@@ -3,7 +3,7 @@ p2.insights and p2.registers beside the data. First screen answers the jury's ta
 import sys; from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import pandas as pd, plotly.express as px, plotly.graph_objects as go, streamlit as st
-from common.assumptions import P2_ENROLLED_SHIFT, PEAK_HOURS
+from common.assumptions import P2_ENROLLED_SHIFT, PEAK_HOURS, SOLAR_HOURS, TOD_EXCLUDED, TOD_MIN_KW
 from common.safe import SYNTH, Refused, data_dir
 
 st.set_page_config(page_title="GridSathi · Smart-meter insights", layout="wide")
@@ -17,7 +17,8 @@ PLAIN = {"Large and steady, evening peak": "Big users that run all day and all w
          "Early-morning pumping": "Water works and small industry: sharp peak around 07:00",
          "Winter-season users": "Mostly used in winter: seasonal pumps and businesses"}
 HOURS = [str(h) for h in range(24)]
-A, B = PEAK_HOURS
+A, B = PEAK_HOURS; SA, SB = SOLAR_HOURS
+PK = [str(h) for h in range(A, B)]; SOL = [str(h) for h in range(SA, SB)]
 
 
 def colour(g): return COLOURS.get(g, "#9c9c9c")
@@ -42,6 +43,8 @@ def load():
         if not SYNTHETIC: raise Refused("Run ./run.sh p2insights first.")
         build_synthetic()
     t = {n: pd.read_parquet(d / f"{n}.parquet") for n in need}
+    if SYNTHETIC and "contract_load" not in t["meter_profiles"].columns:      # demo tables from an older version: rebuild once
+        build_synthetic(); t = {n: pd.read_parquet(d / f"{n}.parquet") for n in need}
     t["meter_profiles"] = t["meter_profiles"].rename_axis("m").reset_index()
     for n in ("register_segments", "register_dayparts", "register_reports"):
         t[n] = pd.read_parquet(d / f"{n}.parquet") if (d / f"{n}.parquet").exists() else None
@@ -73,36 +76,40 @@ if len(F) < 10:
 
 kw = F.groupby("segment")[HOURS].sum()                 # kW of each group in each hour (sum over meters)
 fleet = kw.sum(); peak = int(fleet.idxmax())
-energy = kw.sum(axis=1) / fleet.sum(); at_peak = kw[str(peak)] / fleet[str(peak)]
-drv = (at_peak - energy).sort_values(ascending=False); top = drv.index[0]
+energy = kw.sum(axis=1) / fleet.sum(); in_win = kw[PK].sum(axis=1) / fleet[PK].sum()
+drv = (in_win - energy).sort_values(ascending=False); top = drv.index[0]          # driver of the OERC peak window
 
 peak_tab, groups_tab, year_tab, check_tab, act_tab, how_tab = st.tabs(
     ["Peak driver", "Consumer groups", "Through the year", "Meters to check", "Actions", "How we checked"])
 
 with peak_tab:
     c1, c2, c3 = st.columns(3)
-    pw = fleet[[str(h) for h in range(A, B)]].mean()
-    c1.metric("Peak hour (average day)", f"{peak:02d}:00 - {(peak + 1) % 24:02d}:00"); c1.caption(f"{fleet.max() / fleet.mean():.2f}x the daily average")
-    c2.metric("Main peak driver", top); c2.caption(f"{energy[top]:.0%} of energy, {at_peak[top]:.0%} of the peak hour")
-    c3.metric(f"Load in the OERC peak window {A}:00-{B % 24:02d}:00", f"{pw:,.0f} kW"); c3.caption(f"{pw / fleet.max():.0%} of the peak hour")
-    st.markdown(f"**{top}**: {PLAIN.get(top, '')}. They use **{energy[top]:.0%}** of the energy but carry **{at_peak[top]:.0%}** of the load at "
-                f"**{peak:02d}:00**, the biggest gap of any group.")
+    when = "solar hours" if SA <= peak < SB else "OERC peak hours" if A <= peak < B else "normal hours"
+    c1.metric(f"Main driver of the OERC peak window {A}:00-{B % 24:02d}:00", top)
+    c1.caption(f"{energy[top]:.0%} of all energy, {in_win[top]:.0%} of peak-window energy")
+    el = F[(F.contract_load > TOD_MIN_KW) & ~F.tariff.str.upper().str.contains("|".join(TOD_EXCLUDED))]
+    c2.metric("On the ToD tariff (eligible)", f"{len(el):,} of {len(F):,} meters")
+    c2.caption(f"Contract load above {TOD_MIN_KW} kW, not pumping or farm; {el[PK].sum().sum() / F[PK].sum().sum():.0%} of peak-window energy")
+    c3.metric("Highest hour of the average day", f"{peak:02d}:00 - {(peak + 1) % 24:02d}:00"); c3.caption(f"In {when}; {fleet.max() / fleet.mean():.2f}x the daily average")
+    st.markdown(f"**{top}**: {PLAIN.get(top, '')}. They use **{energy[top]:.0%}** of the energy but **{in_win[top]:.0%}** of the energy in OERC peak hours "
+                f"({A}:00-{B % 24:02d}:00), more than any other group. Moving part of it into solar hours ({SA:02d}:00-{SB:02d}:00), when Odisha has surplus power "
+                f"and the ToD tariff is 10% lower, is the action. Groups busy at midday already use the cheap hours.")
     order = [g for g in COLOURS if g in kw.index] + [g for g in kw.index if g not in COLOURS]
     fig = go.Figure()
     for g in order:
         fig.add_trace(go.Scatter(x=list(range(24)), y=kw.loc[g, HOURS], name=g, stackgroup="one", mode="lines",
                                  line=dict(width=2, color=colour(g)), hovertemplate="%{y:,.0f} kW<extra>" + g + "</extra>"))
-    fig.add_vrect(x0=A, x1=23, fillcolor="#666666", opacity=.08, line_width=0, annotation_text="OERC peak window", annotation_position="top left")
-    fig.add_vline(x=peak, line_dash="dot", line_color="#666666", annotation_text=f"peak {peak:02d}:00")
+    fig.add_vrect(x0=A, x1=23, fillcolor="#666666", opacity=.10, line_width=0, annotation_text="OERC peak hours", annotation_position="top left")
+    fig.add_vrect(x0=SA, x1=SB, fillcolor="#f2a600", opacity=.08, line_width=0, annotation_text="Solar hours (surplus, ToD -10%)", annotation_position="top left")
     fig.update_layout(height=420, hovermode="x unified", xaxis=dict(title="Hour of day", tickvals=list(range(0, 24, 2)), ticktext=[f"{h:02d}:00" for h in range(0, 24, 2)]),
                       yaxis=dict(title="kW (all meters in view)"), legend=dict(orientation="h", y=-.25), margin=dict(t=30, l=10, r=10))
     st.plotly_chart(fig, width="stretch")
-    s = pd.DataFrame({"Share of energy": energy, f"Share of load at {peak:02d}:00": at_peak}).loc[order]
+    s = pd.DataFrame({"Share of all energy": energy, f"Share of peak-hour energy {A}:00-{B % 24:02d}:00": in_win}).loc[order]
     fig2 = go.Figure()
     for col, c in zip(s.columns, ("#9c9c9c", "#257de0")):
         fig2.add_trace(go.Bar(y=s.index, x=s[col], name=col, orientation="h", marker_color=c, hovertemplate="%{x:.0%}<extra>" + col + "</extra>"))
     fig2.update_layout(barmode="group", height=320, xaxis=dict(tickformat=".0%"), yaxis=dict(autorange="reversed"), legend=dict(orientation="h", y=-.2),
-                       margin=dict(t=50, l=10, r=10), title=dict(text="A group drives the peak when its bar at the peak hour is longer than its energy bar", font=dict(size=13)))
+                       margin=dict(t=50, l=10, r=10), title=dict(text="A group drives the peak when its peak-hour bar is longer than its energy bar", font=dict(size=13)))
     st.plotly_chart(fig2, width="stretch")
 
 with groups_tab:
@@ -140,10 +147,10 @@ with year_tab:
     fig.update_layout(height=360, title=dict(text="Highest hour of each month, 15-minute meters (label = time of the peak)", font=dict(size=13)),
                       yaxis=dict(title="kW"), margin=dict(t=40, l=10, r=10))
     st.plotly_chart(fig, width="stretch")
-    st.caption("The peak is around midday from February to October and moves to 17:00-18:00 in November to January, when evenings are dark early.")
+    st.caption("Each month's single highest hour. Midday highs fall in solar hours, when Odisha has surplus power; in winter the high moves towards the evening.")
     if T["register_dayparts"] is not None:
         z = T["register_dayparts"].melt("mo", var_name="part", value_name="kw")
-        z["part"] = z.part.map({"night": "00:00-08:00", "day": "08:00-18:00", "evening": f"{A}:00-24:00 (OERC peak window)"})
+        z["part"] = z.part.map({"night": "00:00-08:00 (normal)", "day": "08:00-18:00 (solar, then normal)", "evening": f"{A}:00-24:00 (OERC peak)"})
         fig = px.line(z, x="mo", y="kw", color="part", markers=True, color_discrete_sequence=["#6a4ce2", "#f47230", "#257de0"])
         fig.update_traces(line=dict(width=2), marker=dict(size=8))
         fig.update_layout(height=360, title=dict(text="Average load by part of the day, all register meters (about 21,000)", font=dict(size=13)),
@@ -167,7 +174,7 @@ with check_tab:
         st.markdown(f"**{(hv >= 2).sum()} transformers** have two or more meters with high voltage: check the tap setting there first.")
 
 with act_tab:
-    st.caption(f"Effects in kW use one stated assumption: a consumer who joins moves {P2_ENROLLED_SHIFT:.0%} of their peak-hour use. "
+    st.caption(f"Effects in kW use one stated assumption: a consumer who joins moves {P2_ENROLLED_SHIFT:.0%} of their peak-hour use into solar hours. "
                "Figures are for all meters, not the filters.")
     st.dataframe(T["recommendations"].rename(columns={"group": "Who", "action": "Action", "effect": "Expected effect"}), hide_index=True, width="stretch")
 

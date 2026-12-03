@@ -1,6 +1,7 @@
 """P2 at scale: the daily register snapshots cover about 22,000 meters; 15-minute data covers only about 1,100.
 1. Time-of-day zones: found by matching daily zone readings to 15-minute data on meters that have both
-   (zone 1 = 00-08h, zones 2+3 = 08-18h with the 2/3 boundary at 14h or 16h, zone 4 = 18-24h, the OERC peak window).
+   (zone 1 = 00-08h, zones 2+3 = 08-18h with the 2/3 boundary at 14h or 16h, zone 4 = 18-24h). These are the OERC ToD periods
+   (tariff order FY 2026-27, para 509: normal 00-08h, solar 08-16h, normal 16-18h, peak 18-24h).
 2. Groups: the six groups learned from 15-minute data (p2.insights) are recognised from daily register features alone.
    Checked by 5-fold cross-validation on the meters that have both, then applied to every register meter.
 3. Peaks and odd meters on all ~22,000 meters. Only aggregates are printed."""
@@ -83,7 +84,7 @@ def main():
     # peaks at scale: average kW in each part of the day, by month (energy / hours). Zones 2 and 3 are joined (08-18h) because the
     # 15-minute match suggests the 2/3 boundary is 14h on some meters and 16h on others; zones 1 and 4 matched cleanly.
     z = c.sql("select strftime(d, '%Y-%m') mo, sum(z1) a, sum(z2 + z3) b, sum(z4) e, count(distinct d) nd from rd group by 1 order by 1").df()
-    rows = {r.mo: f"00-08h {r.a / (8 * r.nd):,.0f} kW; 08-18h {r.b / (10 * r.nd):,.0f} kW; 18-24h (OERC peak window) {r.e / (6 * r.nd):,.0f} kW; "
+    rows = {r.mo: f"00-08h normal {r.a / (8 * r.nd):,.0f} kW; 08-18h solar+normal {r.b / (10 * r.nd):,.0f} kW; 18-24h OERC peak {r.e / (6 * r.nd):,.0f} kW; "
                   f"daytime / evening {(r.b / 10) / (r.e / 6):.2f}" for r in z.itertuples()}
     rep("AVERAGE LOAD BY PART OF THE DAY, ALL REGISTER METERS", rows)
 
