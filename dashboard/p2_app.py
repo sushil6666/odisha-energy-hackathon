@@ -16,6 +16,7 @@ PLAIN = {"Large and steady, evening peak": "Big users that run all day and all w
          "Closed on Sundays": "Offices and shops: busy 10:00-17:00 on weekdays, low on Sundays",
          "Early-morning pumping": "Water works and small industry: sharp peak around 07:00",
          "Winter-season users": "Mostly used in winter: seasonal pumps and businesses"}
+SHORT = {"Large and steady, evening peak": "Large, steady users", "Early-morning pumping": "Morning pumping"}   # fits the headline box
 HOURS = [str(h) for h in range(24)]
 A, B = PEAK_HOURS; SA, SB = SOLAR_HOURS
 PK = [str(h) for h in range(A, B)]; SOL = [str(h) for h in range(SA, SB)]
@@ -85,7 +86,7 @@ peak_tab, groups_tab, year_tab, check_tab, act_tab, how_tab = st.tabs(
 with peak_tab:
     c1, c2, c3 = st.columns(3)
     when = "solar hours" if SA <= peak < SB else "OERC peak hours" if A <= peak < B else "normal hours"
-    c1.metric(f"Main driver of the OERC peak window {A}:00-{B % 24:02d}:00", top)
+    c1.metric(f"Main driver of the OERC peak window {A}:00-{B % 24:02d}:00", SHORT.get(top, top), help=top)
     c1.caption(f"{energy[top]:.0%} of all energy, {in_win[top]:.0%} of peak-window energy")
     el = F[(F.contract_load > TOD_MIN_KW) & ~F.tariff.str.upper().str.contains("|".join(TOD_EXCLUDED))]
     c2.metric("On the ToD tariff (eligible)", f"{len(el):,} of {len(F):,} meters")
