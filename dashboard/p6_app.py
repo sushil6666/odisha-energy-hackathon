@@ -114,7 +114,7 @@ def card(r):
             log_decision(r, officer, act, t, s); st.success(f"Saved: {act} ({t} / {s} → {office([t])[0]})")
 
 
-tabs = st.tabs(["Emergency watch list", "Needs an officer", "Filed automatically", "Outage bursts", "Decisions log", "How good is it"])
+tabs = st.tabs(["Emergency watch list", "Needs an officer", "Filed automatically", "Outage bursts", "Decisions log", "How good is it", "Rules"])
 with tabs[0]:
     st.caption(f"Ranked by emergency score. The threshold catches {S['watch recall aim']:.0%} of emergencies (set on December). "
                "Without complaint text a higher catch rate would flag a large share of all complaints.")
@@ -156,3 +156,8 @@ with tabs[5]:
         k[2].metric("Emergencies on the watch list", f"{R.watch[e].mean():.0%}"); k[2].caption(f"{e.sum()} emergencies; {R.watch.mean() * 1000:.0f} flags per 1,000")
         k[3].metric("Deadline flags", f"{(tb & R.breach_flag).sum() / max(tb.sum(), 1):.0%} of misses caught"); k[3].caption(f"{(tb & R.breach_flag).sum() / max(R.breach_flag.sum(), 1):.0%} of flags were real misses")
         st.caption(f"January 2026, {len(R):,} complaints. Models learned on April-November 2025; every threshold set on December 2025.")
+with tabs[6]:
+    from rules.ui import render as rules_render
+    rules_render(["Time limit to restore a normal fuse-off in a rural area", "Restoration time for a line breakdown in an urban area",
+                  "Time allowed for a distribution transformer failure in rural areas", "Time to inspect and check a meter after a complaint",
+                  "Voltage beyond prescribed limit with no network expansion, how many days?"])

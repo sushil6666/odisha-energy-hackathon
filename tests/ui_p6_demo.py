@@ -49,8 +49,8 @@ def main():
             r.check("Open", "made-up complaints banner shown", "Demo on made-up complaints" in body, shot=s)
             vals = page.locator("[data-testid='stMetricValue']").all_inner_texts()
             r.check("Open", "five headline numbers filled", len(vals) >= 5 and all(v.strip() for v in vals[:5]), " | ".join(vals[:5]), s)
-            r.check("Open", "6 lanes present", all(page.get_by_role("tab", name=t).count() for t in
-                    ["Emergency watch list", "Needs an officer", "Filed automatically", "Outage bursts", "Decisions log", "How good is it"]), shot=s)
+            r.check("Open", "7 tabs present", all(page.get_by_role("tab", name=t).count() for t in
+                    ["Emergency watch list", "Needs an officer", "Filed automatically", "Outage bursts", "Decisions log", "How good is it", "Rules"]), shot=s)
             r.no_error("Open", s)
             divs = r.options("Division")
             r.check("Privacy", "divisions are made-up names", all(d == "All" or d.startswith("Division ") for d in divs), ", ".join(divs), s)
@@ -71,6 +71,10 @@ def main():
                               ("Outage bursts", "Sections with 3 or more"), ("Decisions log", "Decisions saved"), ("How good is it", "Type macro-F1")):
                 r.tab(t); s = r.shot(t.lower().replace(" ", "_"))
                 r.check(t, f"lane shows '{phrase}'", phrase in r.text(), shot=s); r.no_error(t, s)
+
+            r.tab("Rules"); r.select("Example questions", "Time limit to restore a normal fuse-off in a rural area"); r.settle(2000)
+            page.get_by_text("Guaranteed standards 2022-23, page 1").first.wait_for(timeout=180000); s = r.shot("rules_answer")
+            r.check("Rules", "time-limit question answered with the cited OERC page", "Guaranteed standards 2022-23, page 1" in r.text(), shot=s); r.no_error("Rules", s)
 
             n0 = vals[0]; r.select("Division", divs[1]); s = r.shot("division_filter")
             n1 = page.locator("[data-testid='stMetricValue']").first.inner_text()

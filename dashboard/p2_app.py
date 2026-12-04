@@ -182,43 +182,11 @@ with act_tab:
                 f"(https://www.orierc.org/CuteSoft_Client/writereaddata/upload/DISCOM_TARIFF_ORDER_FY_2026-27.pdf#page=229): solar hours 08:00-16:00 "
                 f"at 10% less, peak hours 18:00-24:00 at 1.1 times, for smart-metered consumers above 10 kW except irrigation, pumping and agriculture.")
 
-@st.cache_resource(show_spinner="First use: downloading the public OERC documents and building the search index (about a minute)...")
-def rules_index():
-    from rules import assistant
-    return assistant, assistant.load()
-
-
 with rules_tab:
-    st.caption("Finds the passage in public OERC documents that answers your question and cites it. "
-               "It shows the regulator's own words; nothing is generated. Always read the linked page before acting.")
-    examples = ["Who is eligible for the ToD tariff?", "What are the solar hours?", "Time limit to restore a normal fuse-off in a rural area",
-                "Restoration time for a line breakdown in an urban area", "Can industries draw above contract demand during solar hours?"]
-    pick = st.selectbox("Example questions", ["(type your own below)"] + examples)
-    q = st.text_input("Your question", value="" if pick.startswith("(") else pick, placeholder="e.g. time allowed for a transformer failure in rural areas")
-    if q.strip():
-        try:
-            A_, idx = rules_index()
-            res = A_.ask(q, 3, idx)
-        except Exception:
-            st.error("The public documents could not be downloaded right now. Try again later."); res = []
-        if not res: st.info("No matching passage found. Try other words.")
-        terms = {w for w in A_.norm(q).split() if len(w) > 3} if res else set()
-        vec = idx[1]; idf = dict(zip(vec.get_feature_names_out(), vec.idf_)); stop = vec.get_stop_words() or set()
-        toks = lambda x: [t for t in re.findall(r"\w\w+", A_.norm(x)) if t not in stop]
-        qt = set(toks(q))
-        def focus(t, n=55):
-            """The n-word stretch covering the most distinct question words, rare words weighted more, so the answer is not lost in table headers."""
-            w = t.split(); hits = [set(toks(x)) & qt for x in w]
-            def score(i): got = set().union(*hits[i:i + n]) if hits[i:i + n] else set(); return sum(idf.get(k, 0) for k in got)
-            best = max(range(max(len(w) - n, 0) + 1), key=score) if w else 0
-            return " ".join(f"**{x}**" if h else x for x, h in zip(w[best:best + n], hits[best:best + n]))
-        for r in res:
-            text = focus(r["text"])
-            where = f"{r['source']}, page {r['page']}" + (f", para {r['para']}" if r["para"] else "")
-            st.markdown(f"**[{where}]({r['link']})**" + ("  \n*Older order: the FY 2026-27 order prevails where they differ.*" if r["source"] in A_.OLDER else ""))
-            st.markdown(f"> …{text}…")
-    st.caption(f"Sources: " + "; ".join(f"[{n}]({u})" for n, (_t, u) in __import__("rules.assistant", fromlist=["SOURCES"]).SOURCES.items()) +
-               ". Tested on 15 questions with known answers: the right page is in the top 3 for all 15.")
+    from rules.ui import render as rules_render
+    rules_render(["Who is eligible for the ToD tariff?", "What are the solar hours?", "Time limit to restore a normal fuse-off in a rural area",
+                  "Restoration time for a line breakdown in an urban area", "Can industries draw above contract demand during solar hours?"])
+
 
 with how_tab:
     rp = pd.concat([T["reports"], T["register_reports"]]) if T["register_reports"] is not None else T["reports"]
