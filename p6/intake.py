@@ -13,7 +13,7 @@ OFFICE = {"Meter Management": "Meter Management Group", "Billing Matters": "Bill
 TYPES = ["No Power Supply-Individual", "No Power Supply-Area", "Supply Issues", "Meter Management", "Billing Matters", "Emergency", "Meter Reading"]
 OFFICES = ["Section Office", "Meter Management Group", "Billing Group"]
 CATS = ["source", "circle_name", "division_name", "sub_division_name", "section_name", "segment_rural_urban", "category"]
-TEAM = "GridSathi"   # TODO: confirm the TeamID the organisers expect in file names
+TEAM = "5DH9-J64H"   # application ref, used as TeamID in file names (organisers have not defined TeamID; assumption)
 
 
 def office(t): return np.array([OFFICE.get(x, "Section Office") for x in t], object)

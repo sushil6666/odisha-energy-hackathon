@@ -57,7 +57,7 @@ Without the complaint's words no model can tell a fallen wire from a routine fus
 
 **Weak spots.** Sub-type "Arrears wrong" (F1 0.00) and "High Voltage" (0.03) are rarely told apart from their siblings at intake. Aiming automation at 95% on December gave 94.6% on January; aiming at 96% gives 95.6%.
 
-The test file (`GridSathi_S6_predictions.csv`, 122,466 rows) passes every rule in the Data Guide: exact columns, one row per key, labels spelt exactly, values finite and office consistent with type.
+The test file (`5DH9-J64H_S6_predictions.csv`, 122,466 rows) passes every rule in the Data Guide: exact columns, one row per key, labels spelt exactly, values finite and office consistent with type. The Data Guide does not define TeamID, so we use our application ref 5DH9-J64H (assumption).
 
 ## 4. The officer screen
 

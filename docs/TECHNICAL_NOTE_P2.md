@@ -83,7 +83,7 @@ One gradient-boosting model forecasts a whole month ahead. At each month start i
 | Same, cut by the outage share of each interval | 0.268 |
 | **GridSathi model** | **0.263** |
 
-Error by week ahead: 0.24, 0.26, 0.26, 0.29, 0.26. Last October used 6% less power per day than September. We scale October by half of that drop (×0.97): on September a full ×0.94 would have cost 0.016 WAPE if no drop came, while ×0.97 costs at most 0.005. The file `GridSathi_S2_predictions.parquet` has 3,001,065 rows, one per test key, all values present and non-negative.
+Error by week ahead: 0.24, 0.26, 0.26, 0.29, 0.26. Last October used 6% less power per day than September. We scale October by half of that drop (×0.97): on September a full ×0.94 would have cost 0.016 WAPE if no drop came, while ×0.97 costs at most 0.005. The file `5DH9-J64H_S2_predictions.parquet` has 3,001,065 rows, one per test key, all values present and non-negative. The Data Guide does not define TeamID, so we use our application ref 5DH9-J64H (assumption).
 
 ## 7. Speed, scale and data assumptions
 

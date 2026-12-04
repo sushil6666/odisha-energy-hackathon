@@ -9,7 +9,7 @@ import duckdb, numpy as np, pandas as pd
 from sklearn.ensemble import HistGradientBoostingRegressor
 from common.safe import Refused, data_dir, report, safe_main
 
-TEAM = "GridSathi"
+TEAM = "5DH9-J64H"   # application ref, used as TeamID in file names (organisers have not defined TeamID; assumption)
 TRAIN_CUTS = [f"{y}-{m:02d}-01" for y, m in [(2025, 10), (2025, 11), (2025, 12)] + [(2026, k) for k in range(1, 9)]]
 SAMPLE = 10          # keep 1 in SAMPLE target rows from each training month
 MAX_SPAN_DAYS = 7    # an outage longer than this is taken as a missing restoration record and ignored
