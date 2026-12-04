@@ -14,7 +14,7 @@ from p6.intake import add_subtype, features, fit, load, office, tune_offsets
 
 AUTO_AIM = .96          # aim on December so January stays above 95% (it fell 0.4 points short when aiming at 95%)
 WATCH_RECALL = .60      # emergency watch list: catch 60% of emergencies on December (about 30-40 alerts per 1,000)
-BREACH_RECALL = .80     # breach flag: catch 80% of breaches on December
+BREACH_SHARE = .25      # breach flag: the riskiest 25% of complaints with a rule (cut-off set on December)
 BURST = 3               # 3+ other complaints from the same section in the last hour = possible area outage
 
 
@@ -52,7 +52,7 @@ def main():
     me = fit_alert(tr); te_ = recall_threshold(alert_score(me, tune), (tune.complaint_type == "Emergency").to_numpy(), WATCH_RECALL)
     mb, bcols = breach_model(tr)
     tj = tune.assign(allowed=allowed(tune.complaint_sub_type, tune.segment_rural_urban)); tj = tj[tj.allowed.notna() & tj.hours.notna() & (tj.hours >= 0)]
-    tb = recall_threshold(mb.predict_proba(tj[bcols])[:, 1], (tj.hours > tj.allowed).to_numpy(), BREACH_RECALL)
+    tb = float(np.quantile(mb.predict_proba(tj[bcols])[:, 1], 1 - BREACH_SHARE))
     # automation threshold on December (never for anything that looks like an emergency)
     pj = mt.classes_[(np.log(Pj + 1e-9) + b).argmax(1)]; ej = alert_score(me, tune) >= te_; okj = (pj != "Emergency") & ~ej
     ta = safe_automation(Pj.max(1)[okj], (pj == tune.complaint_type.to_numpy(object))[okj], AUTO_AIM)
@@ -79,8 +79,8 @@ def main():
             q["true_office"] = office(q.true_type); q["true_hours"] = s.hours.to_numpy()
         out.append(q)
     Q = pd.concat(out, ignore_index=True); f = data_dir() / "officer"; f.mkdir(exist_ok=True); Q.to_parquet(f / "queue.parquet")
-    pd.DataFrame({"setting": ["automation threshold", "emergency threshold", "breach threshold", "automation aim", "watch recall aim", "breach recall aim"],
-                  "value": [ta, te_, tb, AUTO_AIM, WATCH_RECALL, BREACH_RECALL]}).to_parquet(f / "settings.parquet")
+    pd.DataFrame({"setting": ["automation threshold", "emergency threshold", "breach threshold", "automation aim", "watch recall aim", "breach share"],
+                  "value": [ta, te_, tb, AUTO_AIM, WATCH_RECALL, BREACH_SHARE]}).to_parquet(f / "settings.parquet")
     r = Q[Q["mode"] == "replay"]; a = r.auto.to_numpy()
     report("OFFICER QUEUE BUILT (thresholds set on December 2025)", {
         "replay January 2026": f"{len(r):,} complaints", "live February-March 2026": f"{(Q['mode'] == 'live').sum():,} complaints",
@@ -88,6 +88,9 @@ def main():
         "January filed automatically": f"{a.mean():.1%} at {(r.pred_type == r.true_type)[a].mean():.1%} accuracy",
         "January emergency watch list": f"{r.watch.mean() * 1000:.0f} per 1,000; catches {r.watch[r.true_type == 'Emergency'].mean():.0%} of {(r.true_type == 'Emergency').sum()} emergencies",
         "January breach flags": f"{r.breach_flag.mean():.0%} of complaints flagged"})
+    ta_ = allowed(r.true_sub_type, r.segment_rural_urban); miss = (r.true_hours > ta_) & ~np.isnan(ta_); fl = r.breach_flag
+    report("JANUARY DEADLINE FLAGS (true sub-type rules)", {"complaints that missed": f"{miss.mean():.0%}",
+           "misses caught by a flag": f"{(fl & miss).sum() / max(miss.sum(), 1):.0%}", "flags that were real misses": f"{(fl & miss).sum() / max(fl.sum(), 1):.0%}"})
 
 
 if __name__ == "__main__": main()

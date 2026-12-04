@@ -5,7 +5,7 @@ import sys; from datetime import datetime; from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np, pandas as pd, streamlit as st
 from sklearn.metrics import f1_score
-from common.safe import Refused, data_dir
+from common.safe import SYNTH, Refused, data_dir
 from p6.deadline import allowed
 from p6.intake import TYPES, office
 
@@ -15,9 +15,22 @@ LOG = F / "decisions.csv"
 MODES = {"Replay: January 2026 (answers known)": "replay", "Live: February-March 2026": "live"}
 
 
+SYNTHETIC = data_dir() == SYNTH.resolve()
+
+
+@st.cache_resource(show_spinner="First start: making up demo complaints and training the models (about 2 minutes)...")
+def build_synthetic():
+    """Public demo only: made-up complaints in the published layout, then the same pipeline as on the real data."""
+    from synth import s6; from p6 import officer
+    s6.main.__wrapped__(); officer.main.__wrapped__(); return True
+
+
 @st.cache_data
 def load():
-    if not (F / "queue.parquet").exists(): raise Refused("Run ./run.sh p6officer first.")
+    fresh = (F / "settings.parquet").exists() and "breach share" in set(pd.read_parquet(F / "settings.parquet").setting)
+    if not ((F / "queue.parquet").exists() and fresh):
+        if not SYNTHETIC: raise Refused("Run ./run.sh p6officer first.")
+        build_synthetic()
     q = pd.read_parquet(F / "queue.parquet"); q["day"] = pd.to_datetime(q.ts).dt.date
     return q, pd.read_parquet(F / "settings.parquet").set_index("setting").value
 
@@ -43,11 +56,17 @@ with st.sidebar:
     div = st.selectbox("Division", ["All"] + sorted(M.division_name.unique()))
     secs = sorted(M[(M.division_name == div) | (div == "All")].section_name.unique())
     sec = st.selectbox("Section", ["All"] + secs)
-    st.caption("Masked utility data. Runs on this computer only. No complaint text exists in the data: predictions use channel, place, time and "
-               "how many complaints arrived nearby.")
+    if SYNTHETIC:
+        st.caption("Made-up complaints. The real results are shown live by the team; challenge data never leaves the team's computer.")
+    else:
+        st.caption("Masked utility data. Runs on this computer only.")
+    st.caption("No complaint text exists in the data: predictions use channel, place, time and how many complaints arrived nearby.")
 
 D = M[(M.day == day) & ((M.division_name == div) | (div == "All")) & ((M.section_name == sec) | (sec == "All"))].sort_values("ts")
 st.title("Complaint desk")
+if SYNTHETIC:
+    st.info("**Demo on made-up complaints.** Every complaint here is invented, written to the utility's published data layout. "
+            "The same code runs on the real masked complaints on the team's own computer.")
 st.caption(f"{day:%A %d %B %Y} · {len(D):,} complaints · {'replay with known answers' if mode == 'replay' else 'new complaints, answers not known'}")
 c = st.columns(5)
 c[0].metric("Complaints", f"{len(D):,}")
@@ -102,7 +121,7 @@ with tabs[0]:
     r = lane(D[D.watch], "w", "emergency_score", ("emergency_score",))
     if r is not None: card(r)
 with tabs[1]:
-    st.caption("Not confident enough to file automatically. Ranked by deadline risk.")
+    st.caption(f"Not confident enough to file automatically. Ranked by deadline risk; the riskiest {S['breach share']:.0%} are marked as likely to miss the deadline.")
     r = lane(D[~D.auto & ~D.watch], "n", "breach_prob")
     if r is not None: card(r)
 with tabs[2]:

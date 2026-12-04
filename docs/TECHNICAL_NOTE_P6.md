@@ -21,10 +21,10 @@ What is new: office routing reduced to a type rule found in the data; burst coun
 1. **Office follows type.** In every labelled month the office is fixed by the type: Meter Management goes to the Meter Management Group; Billing Matters and Meter Reading go to the Billing Group; all other types go to the Section Office. We predict the type and map it.
 2. **Features known at intake:** channel, place, segment, category, hour, weekday, month, plus "burst" counts: complaints from the same section, sub-division and division in the previous 15, 60, 180 and 1,440 minutes, by channel. A burst in one section is the signature of an area outage.
 3. **Model:** gradient-boosted trees (scikit-learn `HistGradientBoostingClassifier`, native categories). Rare types get more weight (inverse frequency, square root). Per-type log offsets are tuned on December for macro-F1.
-4. **Emergency lane:** a separate yes/no model whose alarm threshold is set on December for a chosen recall.
+4. **Emergency watch list:** a separate yes/no model whose threshold is set on December to catch 60% of emergencies.
 5. **Sub-types:** predicted inside the predicted type (11 sub-types).
-6. **Safe automation:** a complaint is filed automatically only when the model's confidence clears a threshold set on December to keep 95% accuracy. All others go to an officer.
-7. **Deadline-breach flag:** the utility's response-time rules matched to sub-types (Section 5), then a yes/no model of breach at intake.
+6. **Safe automation:** a complaint is filed automatically only when the model's confidence clears a threshold set on December to keep 96% accuracy, so that unseen months stay above 95%. Anything predicted or watch-listed as an emergency is never automated. All others go to an officer.
+7. **Deadline-breach flag:** the utility's response-time rules matched to sub-types (Section 5), then a yes/no model of breach at intake. The riskiest 25% are flagged (cut-off set on December).
 8. **Resolution hours:** the type probabilities (with training weights removed) mixed over each type's recent hour distribution. We choose the value with the lowest expected absolute error ("mixture median").
 
 ## 3. Results on January 2026 (unseen)
@@ -38,13 +38,16 @@ What is new: office routing reduced to a type rule found in the data; burst coun
 | Emergency recall in the main model (125 emergencies) | 0 | 0.27 |
 | Resolution time, mean absolute error | 120.3 h (one number for all) | **113.2 h** |
 | Deadline breach, average precision (48% of complaints breach) | 0.526 (past rate of the true type, optimistic) | **0.683** |
-| Safe automation | | 23.1% of complaints filed automatically at 94.6% accuracy |
+| Deadline flag on screen (riskiest 22% of January) | | **72% of flags are real misses**; a third of all misses caught |
+| Emergency watch list on screen | | **71% of emergencies** at 65 flags per 1,000 complaints |
+| Safe automation (aim 96% on December) | | **20.8% of complaints filed automatically at 95.6% accuracy** |
 
 **Emergencies.** The emergency model ranks emergencies 55 times better than chance (average precision 0.165 against 0.003). It still cannot meet the 95 to 99% recall the organisers named as standard without flooding officers:
 
 | Emergency recall (Jan) | Alerts per 1,000 complaints |
 |---|---|
 | 0.53 to 0.62 | 30 to 40 (46 to 62 a day) |
+| 0.71 (the watch list on screen) | 65 |
 | 0.82 to 0.84 | 140 to 150 |
 | 0.92 | about 400 |
 
@@ -52,13 +55,13 @@ Without the complaint's words no model can tell a fallen wire from a routine fus
 
 **Resolution time.** Many meter, voltage and billing complaints are closed in bulk on single days (20,703 on 10 August 2025). This sets a floor on any intake model: even knowing the true type only reaches 98.9 hours. Outage complaints are predicted within about 36 hours on average; billing and meter complaints carry most of the error.
 
-**Weak spots.** Sub-type "Arrears wrong" (F1 0.00) and "High Voltage" (0.03) are rarely told apart from their siblings at intake. The automation threshold missed 95% by 0.4 points on January; the next run aims at 96% on December.
+**Weak spots.** Sub-type "Arrears wrong" (F1 0.00) and "High Voltage" (0.03) are rarely told apart from their siblings at intake. Aiming automation at 95% on December gave 94.6% on January; aiming at 96% gives 95.6%.
 
 The test file (`GridSathi_S6_predictions.csv`, 122,466 rows) passes every rule in the Data Guide: exact columns, one row per key, labels spelt exactly, values finite and office consistent with type.
 
-## 4. How a section office would use it
+## 4. The officer screen
 
-Planned screen per complaint: predicted type, sub-type and office; confidence; expected hours; a breach flag; an emergency score with its reasons (channel, place, burst count); and an override. The officer screen with override, audit log and retraining from officer decisions (`dashboard/app.py`, `p6/feedback.py`) was built and tested in Stage 1 on made-up data that included complaint text. Connecting it to the intake model above is the remaining step before the live demo. Complaints the model is unsure about always go to a person. A rules search in our dashboard answers time-limit questions (for example the rural fuse-off limit) with the cited page of the OERC standards.
+`dashboard/p6_app.py` (`./run.sh p6desk`) shows one day's queue for a division or section in four lanes: **emergency watch list** (ranked), **needs an officer** (ranked by deadline risk), **filed automatically** and **outage bursts** (sections with 3 or more complaints within an hour: one fault, one crew). Each complaint opens a card: predicted type, sub-type, office and confidence; the reasons ("Via Chat Bot: 45% of past complaints were …; 7 other complaints from this section in the last hour"); expected hours against the rule's limit; and a confirm-or-override form that writes to the decisions log. In **replay** (January) the card also shows the true answer, so officers and the jury can see where the model is right and wrong; **live** shows the test months. A rules search answers time-limit questions with the cited page of the OERC standards. A public copy runs on made-up complaints only: [P6 demo link after deployment].
 
 ## 5. Data assumptions (the data are real, so we state how we treat each issue)
 
@@ -76,11 +79,11 @@ Planned screen per complaint: predicted type, sub-type and office; confidence; e
 Workings follow our Stage 1 deck. Every rupee figure has a source or a stated assumption.
 
 * **Cases:** 18,03,247 outage and billing cases across the four DISCOMs in 2022-23 (OERC, DISCOM performance on affidavit, carry-overs included).
-* **Measured automation:** 23.1% of complaints filed without a person, from the January check (Section 3). Our Stage 1 deck assumed 60%; the measured figure replaces it.
-* **Staff time saved:** 18,03,247 × 23.1% × 3 minutes = **20,828 hours a year = ₹20.8 lakh** at an assumed ₹100 an hour. Low (2 minutes) ₹13.9 lakh; high (4 minutes) ₹27.8 lakh.
+* **Measured automation:** 20.8% of complaints filed without a person at 95.6% accuracy, from the January check (Section 3). Our Stage 1 deck assumed 60%; the measured figure replaces it.
+* **Staff time saved:** 18,03,247 × 20.8% × 3 minutes = **18,754 hours a year = ₹18.8 lakh** at an assumed ₹100 an hour. Low (2 minutes) ₹12.5 lakh; high (4 minutes) ₹25.0 lakh.
 * **Cost:** assumed ₹24 lakh a year for support and hosting across four DISCOMs.
 
-On intake fields alone the staff time saved (₹20.8 lakh) covers most of the assumed running cost (₹24 lakh). It does not repay the build. The case rests on what intake prediction adds beyond staff time: breach flags before the deadline, burst-based outage grouping and a ranked emergency list. The step change comes when complaint text is available. With text, the automation share our Stage 1 deck assumed (60%) would give ₹54 lakh (low ₹24 lakh, high ₹84 lakh).
+On intake fields alone the staff time saved (₹18.8 lakh) covers about three-quarters of the assumed running cost (₹24 lakh). It does not repay the build. The case rests on what intake prediction adds beyond staff time: breach flags before the deadline, burst-based outage grouping and a ranked emergency list. The step change comes when complaint text is available. With text, the automation share our Stage 1 deck assumed (60%) would give ₹54 lakh (low ₹24 lakh, high ₹84 lakh).
 
 **Speed and scale.** On a laptop (6 cores, 16 GB) features for all 956,283 complaints plus one model take about 5 minutes; the full test-file run (two models and the hours step) takes about 10. Scoring a new complaint is a table lookup plus one model call. The same code runs for any DISCOM with the same intake fields.
 
@@ -90,7 +93,7 @@ On intake fields alone the staff time saved (₹20.8 lakh) covers most of the as
 * Programs print only counts, scores and class names. Errors show type and line, never values.
 * The live demo runs on this computer only. A public demo app uses made-up data only.
 * No attempt to re-identify anyone. Data and every derived file will be deleted by 31 January 2027 (Terms 8.9).
-* Rule for the officer screen: a predicted emergency is never filed automatically or merged. Every automatic decision can be overridden and is logged.
+* A predicted or watch-listed emergency is never filed automatically. Every automatic decision can be opened and overridden; decisions go to an append-only log that stores choices, never free text.
 
 ## 8. Declarations (Terms 9.3 and 9.4)
 
@@ -102,5 +105,6 @@ On intake fields alone the staff time saved (₹20.8 lakh) covers most of the as
 
 * No complaint text in the data, so emergency recall is far below 95%. Stated plainly rather than hidden behind a threshold.
 * Office accuracy is 0.4 points below the simple rule while office macro-F1 is higher: we trade a little on the largest office for better routing to the billing and meter teams.
-* Explanations will be intake reasons (channel, place, burst), not words from the complaint. They are not yet shown on screen.
-* Outage bursts are model inputs; a map of outage clusters for officers is not yet built.
+* Explanations are intake reasons (channel, place, burst), not words from the complaint.
+* The deadline flag is a priority list: it is right 72% of the time but catches only a third of misses.
+* Officer overrides are logged as labels; retraining from them is a manual step.

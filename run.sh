@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ./run.sh synth | dbt | p6 [--final] | desk [--learn] | label | predict NAME | service | user NAME ROLE | replay [--final] | p2 [--final] | meters | volume [copies] | test | dashboard | p2insights | p2dash | p2forecast [--submit] | p6officer | p6desk | uicheck [--out DIR] | all
+# ./run.sh synth | dbt | p6 [--final] | desk [--learn] | label | predict NAME | service | user NAME ROLE | replay [--final] | p2 [--final] | meters | volume [copies] | test | dashboard | p2insights | p2dash | p2forecast [--submit] | p6officer | p6desk | uicheck [--out DIR] | uicheck6 [--local or --url URL] | all
 # Real data: run in your own terminal, not an AI session:  OEH_DATA=~/odisha-energy-data ./run.sh dbt
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -30,6 +30,7 @@ case "${1:-}" in
   p6officer) guard; "$PY" -m p6.officer;;
   p6desk) guard; cd dashboard; "$(dirname "$PY")/streamlit" run p6_app.py 2>> "$OEH_DATA/dashboard_errors.log";;
   uicheck) shift; "${OEH_UI_PY:-$HOME/venvs/uitest/bin/python}" tests/ui_public_demo.py "$@";;
+  uicheck6) shift; "${OEH_UI_PY:-$HOME/venvs/uitest/bin/python}" tests/ui_p6_demo.py "$@";;
   p2forecast) shift; guard; "$PY" -m p2.forecast "$@";;
   p2dash) guard; cd dashboard; "$(dirname "$PY")/streamlit" run p2_app.py 2>> "$OEH_DATA/dashboard_errors.log";;
   dashboard) guard; cd dashboard; "$(dirname "$PY")/streamlit" run app.py 2>> "$OEH_DATA/dashboard_errors.log";;
