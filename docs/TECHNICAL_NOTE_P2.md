@@ -106,6 +106,6 @@ Challenge data stays outside the repository on the team's computer; the reposito
 
 ## 9. Declarations and limits
 
-**Open-source software:** Python; DuckDB 2.0.1 (MIT); pandas 3.1.1, NumPy 2.5.5, SciPy 1.18.1, scikit-learn 1.9.1 (BSD-3-Clause); PyArrow 26.0.1, Streamlit 1.67.0 (Apache-2.0); pypdf 6.1.1 (BSD-3-Clause); Plotly 7.2.0 (MIT). **AI tools:** Claude Code (Anthropic) helped write code, run analyses on the team's computer and draft documents. It received only aggregate outputs, never raw records. [Sushil to confirm: model training on our sessions is switched off.] The team checked and is responsible for everything submitted.
+**Open-source software:** Python; DuckDB 2.0.1 (MIT); pandas 3.1.1, NumPy 2.5.5, SciPy 1.18.1, scikit-learn 1.9.1 (BSD-3-Clause); PyArrow 26.0.1, Streamlit 1.67.0 (Apache-2.0); pypdf 6.1.1 (BSD-3-Clause); Plotly 7.2.0 (MIT). **AI tools:** Claude Code (Anthropic) helped write code, run analyses on the team's computer and draft documents. It received only aggregate outputs, never raw records. Model training on our sessions is switched off. The team checked and is responsible for everything submitted.
 
 **Limits.** The 1,094 meters are mostly general-purpose consumers (53%) and domestic (21%), so their midday peak is not the whole state's. The 10% shift and the ₹1.80 net value are assumptions. No weather data was used. Transformer ratings are not in the data, so we cannot say which transformers overload at midday. Most register meters have no location, so their groups cannot be mapped by division.

@@ -99,7 +99,7 @@ On intake fields alone the staff time saved (₹18.8 lakh) covers about three-qu
 
 **Open-source software:** Python; DuckDB 2.0.1 (MIT); pandas 3.1.1, NumPy 2.5.5, SciPy 1.18.1, scikit-learn 1.9.1 (BSD-3-Clause); PyArrow 26.0.1, Streamlit 1.67.0, dbt-core 1.12.7, dbt-duckdb 1.11.1 (Apache-2.0); pypdf 6.1.1 (BSD-3-Clause); Plotly 7.2.0, pytest 9.2.0 (MIT). All used under their licences.
 
-**AI tools:** Claude Code (Anthropic) helped write code, run analyses on the team's computer and draft documents. It received only aggregate outputs (counts, scores, class names), never raw records. [Sushil to confirm: model training on our sessions is switched off.] The team checked and is responsible for everything submitted.
+**AI tools:** Claude Code (Anthropic) helped write code, run analyses on the team's computer and draft documents. It received only aggregate outputs (counts, scores, class names), never raw records. Model training on our sessions is switched off. The team checked and is responsible for everything submitted.
 
 ## 9. Limits
 
